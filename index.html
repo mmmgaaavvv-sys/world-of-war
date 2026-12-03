@@ -3,2108 +3,1891 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>World of War</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>World of War 0.3.3</title>
 <style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  touch-action: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-html, body {
-  width: 100%;
-  height: 100%;
-  overscroll-behavior: none;
-}
-
-body {
-  background: #111;
-  overflow: hidden;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-  color: #fff;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-
-#gameCanvas {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-#ui-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: calc(40px + env(safe-area-inset-top, 0px));
-  padding: env(safe-area-inset-top, 0px) 10px 0;
-  background: rgba(20,25,20,.9);
-  border-bottom: 2px solid #4a5a4a;
-  display: flex;
-  align-items: center;
-  z-index: 10;
-  font-weight: bold;
-  font-size: 12px;
-  gap: 10px;
-  overflow-x: auto;
-  white-space: nowrap;
-  touch-action: pan-x;
-}
-
-#ui-top > span {
-  flex: 0 0 auto;
-}
-
-#ui-bottom {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  height: calc(80px + env(safe-area-inset-bottom, 0px));
-  padding: 0 10px env(safe-area-inset-bottom, 0px);
-  background: rgba(20,25,20,.95);
-  border-top: 2px solid #4a5a4a;
-  display: flex;
-  align-items: center;
-  z-index: 10;
-  overflow-x: auto;
-  touch-action: pan-x;
-}
-
-.build-btn {
-  flex: 0 0 auto;
-  background: #2a332a;
-  border: 2px solid #5a6a5a;
-  border-radius: 8px;
-  color: #a0b0a0;
-  width: 65px;
-  height: 65px;
-  margin-right: 10px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  text-align: center;
-  cursor: pointer;
-  transition: all .2s;
-}
-
-.build-btn.active {
-  background: #4a6a4a;
-  border-color: #8bdc8b;
-  color: #fff;
-}
-
-.build-icon {
-  font-size: 22px;
-  margin-bottom: 4px;
-}
-
-#zoom-controls {
-  position: absolute;
-  right: 20px;
-  bottom: calc(90px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  z-index: 10;
-}
-
-#zoom-controls button {
-  width: 54px;
-  height: 54px;
-  border-radius: 12px;
-  background: linear-gradient(145deg,#2a332a,#1a211a);
-  border: 2px solid #5c7a5c;
-  color: #8bdc8b;
-  font-size: 28px;
-  font-weight: 900;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 4px 10px rgba(0,0,0,.6);
-  transition: all .1s ease;
-}
-
-#zoom-controls button:active {
-  background: #3a4a3a;
-  border-color: #8bdc8b;
-  transform: scale(.92);
-}
-
-#status-text {
-  position: absolute;
-  left: 50%;
-  transform: translateX(-50%);
-  top: calc(50px + env(safe-area-inset-top, 0px));
-  background: rgba(0,0,0,.8);
-  padding: 6px 16px;
-  border-radius: 15px;
-  font-size: 12px;
-  pointer-events: none;
-  transition: opacity .3s;
-  border: 1px solid #5a6a5a;
-  z-index: 10;
-  max-width: 95%;
-  text-align: center;
-}
-
-#hire-panel {
-  position: absolute;
-  left: 10px;
-  display: none;
-  z-index: 10;
-  bottom: calc(90px + env(safe-area-inset-bottom, 0px));
-  background: rgba(20,25,20,.95);
-  border: 1px solid #5a6a5a;
-  border-radius: 12px;
-  padding: 10px;
-}
-
-#camp-info {
-  font-size: 12px;
-  color: #c4d4c4;
-  margin-bottom: 8px;
-  text-align: center;
-}
-
-#btn-hire {
-  padding: 12px 16px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: bold;
-  background: linear-gradient(145deg,#2a332a,#1a211a);
-  border: 2px solid #8bdc8b;
-  color: #fff;
-  cursor: pointer;
-  box-shadow: 0 4px 10px rgba(0,0,0,.6);
-}
-
-#btn-hire:active {
-  background: #3a4a3a;
-  transform: scale(.96);
-}
-
-#btn-hire:disabled {
-  opacity: .5;
-  cursor: default;
-}
+*{box-sizing:border-box}
+body{margin:0;background:#111;color:white;font:13px system-ui;overflow:hidden;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+#top,#bottom,#panel,#status,#zoom{position:fixed;background:#182318ed;border:1px solid #62745b;padding:8px;z-index:2}
+#top{top:0;width:100%;display:flex;gap:12px;overflow:auto;padding-top:max(8px,env(safe-area-inset-top))}
+#bottom{bottom:0;width:100%;display:flex;gap:6px;overflow:auto;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+button{background:#344834;color:white;border:1px solid #8ca984;border-radius:8px;padding:10px;cursor:pointer}
+button.active{background:#65864d}
+button:disabled{opacity:.45}
+button.sell{background:#792f2f;border-color:#c36a6a;width:100%;margin-top:8px}
+#bottom button{min-width:80px;font-size:11px}
+#panel{bottom:90px;left:8px;border-radius:10px;max-width:78%;max-height:65vh;overflow:auto;line-height:1.6}
+#panel button{margin:2px 0}
+#status{top:48px;left:50%;transform:translateX(-50%);border-radius:12px;text-align:center;pointer-events:none;max-width:95%}
+#zoom{right:8px;bottom:90px;display:grid;gap:8px;border-radius:10px}
+#zoom button{font-size:24px}
+#modal{position:fixed;inset:0;background:#0009;z-index:10;display:grid;place-items:center;padding:20px}
+#dialog{background:#202c20;border:1px solid #8ca984;border-radius:14px;padding:20px;width:320px;max-width:100%;line-height:1.7}
+#dialog button{width:100%;margin-top:8px}
+[hidden]{display:none!important}
 </style>
 </head>
-
 <body>
-
-<div id="ui-top">
-  <span>🪵 <span id="res-wood">1000</span></span>
-  <span>🍖 <span id="res-food">1000</span></span>
-  <span>🪙 <span id="res-gold">300</span></span>
-  <span>🪨 <span id="res-stone">1000</span></span>
-  <span>⛓️ <span id="res-iron">1000</span></span>
+<canvas id="map"></canvas>
+<div id="top"></div>
+<div id="status"></div>
+<div id="bottom"></div>
+<div id="panel" hidden></div>
+<div id="zoom">
+<button id="plus">+</button>
+<button id="minus">−</button>
 </div>
-
-<div id="status-text">
-  Выберите здание для постройки
+<div id="modal" hidden>
+<div id="dialog">
+<b>Продажа здания</b>
+<div id="saleInfo"></div>
+<button class="sell" id="confirmSale">Подтвердить продажу</button>
+<button id="cancelSale">Отмена</button>
 </div>
-
-<canvas id="gameCanvas"></canvas>
-
-<div id="ui-bottom">
-  <div class="build-btn" id="btn-barracks">
-    <div class="build-icon">🪖</div>
-    Казарма
-  </div>
-
-  <div class="build-btn" id="btn-lumbermill">
-    <div class="build-icon">🪓</div>
-    Лесопилка
-  </div>
-
-  <div class="build-btn" id="btn-laborcamp">
-    <div class="build-icon">⛺</div>
-    Трудовой лагерь
-  </div>
 </div>
-
-<div id="hire-panel">
-  <div id="camp-info">Лесники: 0/3</div>
-  <button id="btn-hire">👷 Нанять лесника</button>
-</div>
-
-<div id="zoom-controls">
-  <button id="zoom-in">+</button>
-  <button id="zoom-out">−</button>
-</div>
-
 <script>
+'use strict';
 
-// ========================================
-// ОСНОВНЫЕ НАСТРОЙКИ
-// ========================================
+const $=id=>document.getElementById(id);
+const canvas=$('map'),ctx=canvas.getContext('2d');
+const T=64,N=20,SPEED=32;
+const CHOP_TIME=50,HUNTER_RELOAD=3;
+const HUNTER_RANGE=3,HUNTER_DAMAGE=5;
+const MINT_TIME=50,MINT_CAPACITY=2;
+const HQ_INCOME=2,HQ_INCOME_INTERVAL=5;
+let hqIncomeTimer=0;
 
-const canvas = document.getElementById('gameCanvas');
-const ctx = canvas.getContext('2d');
-
-let W, H;
-let dpr = 1;
-
-const TILE_SIZE = 64;
-const MAP_WIDTH = 20;
-const MAP_HEIGHT = 20;
-const ZOOM_MIN = 0.5;
-const ZOOM_MAX = 2.0;
-
-let camera = { x: 0, y: 0 };
-let zoom = 1.0;
-
-let mapData = [];
-let buildings = [];
-let trees = [];
-let workers = [];
-
-let selectedBuilding = null;
-
-const TREE_DENSITY = 0.12;
-
-// ========================================
-// РЕСУРСЫ
-// ========================================
-
-let resources = {
-  wood: 1000,
-  food: 1000,
-  gold: 300,
-  stone: 1000,
-  iron: 1000
+const resources={
+ wood:1000,food:1000,coins:300,
+ stone:1000,iron:1000
 };
 
-// ========================================
-// НАСТРОЙКИ ЛЕСНИКОВ
-// ========================================
-
-const MAX_WORKERS_PER_CAMP = 3;
-
-const WORKER_COST = {
-  food: 50,
-  gold: 5
+const icons={
+ wood:'🪵',food:'🍖',coins:'🪙',
+ stone:'🪨',iron:'⛓️'
 };
 
-const WORKER_SALARY = {
-  food: 50,
-  gold: 5
+const resourceNames={
+ wood:'Дерево',food:'Еда',coins:'Монеты',
+ stone:'Камень',iron:'Железо'
 };
 
-const DELIVERIES_PER_SALARY = 3;
-const WOOD_PER_DELIVERY = 30;
-const CHOP_SECONDS = 90;
-const WORKER_SPEED = 32;
-
-// ========================================
-// ЗДАНИЯ
-// ========================================
-
-const BUILDINGS = {
-
-  barracks: {
-    name: 'Казарма',
-    acc: 'Казарму',
-    built: 'Казарма построена!',
-    icon: '🪖',
-    cost: {
-      wood: 200,
-      stone: 100,
-      iron: 50,
-      gold: 30
-    }
-  },
-
-  lumbermill: {
-    name: 'Лесопилка',
-    acc: 'Лесопилку',
-    built: 'Лесопилка построена!',
-    icon: '🪓',
-    cost: {
-      wood: 200,
-      stone: 150,
-      iron: 100,
-      gold: 70
-    }
-  },
-
-  laborcamp: {
-    name: 'Трудовой лагерь',
-    acc: 'Трудовой лагерь',
-    built: 'Трудовой лагерь построен!',
-    icon: '⛺',
-    cost: {
-      wood: 100,
-      stone: 100,
-      gold: 30
-    }
-  }
-
+const B={
+ barracks:{
+  name:'Казарма',icon:'🪖',
+  cost:{wood:200,stone:100,iron:50,coins:30}
+ },
+ lumbermill:{
+  name:'Лесопилка',icon:'🪓',
+  cost:{wood:200,stone:150,iron:100,coins:70}
+ },
+ laborcamp:{
+  name:'Трудовой лагерь',icon:'⛺',
+  cost:{wood:100,stone:100,coins:30}
+ },
+ foodplant:{
+  name:'Производ. цех',icon:'🏭',
+  cost:{wood:250,stone:150,iron:100,coins:70}
+ },
+ warehouse:{
+  name:'Ресурсный склад',icon:'📦',
+  cost:{wood:250,stone:200,iron:100,coins:50}
+ },
+ mint:{
+  name:'Монетный двор',icon:'🏭',
+  cost:{wood:200,stone:150,iron:100,coins:70}
+ },
+ headquarters:{
+  name:'Главный штаб',icon:'🏛️',size:2
+ },
+ mine:{
+  name:'Шахта',icon:'⛏️',size:1
+ }
 };
 
-const RES_ICONS = {
-  wood: '🪵',
-  food: '🍖',
-  gold: '🪙',
-  stone: '🪨',
-  iron: '⛓️'
+const A={
+ hare:{
+  name:'Заяц',icon:'🐇',hp:10,
+  speed:1,steps:3,pause:5,hurtPause:2.5,
+  food:30,coins:10,iron:30,count:8,respawn:180
+ },
+ deer:{
+  name:'Олень',icon:'🦌',hp:20,
+  speed:2,steps:5,pause:3,hurtPause:1.8,
+  food:50,coins:15,iron:50,count:5,respawn:300
+ },
+ boar:{
+  name:'Кабан',icon:'🐗',hp:25,
+  speed:3,steps:8,pause:4,hurtPause:2,
+  food:70,coins:20,iron:70,count:3,respawn:420
+ }
 };
 
-const RES_NAMES = {
-  wood: 'дерева',
-  food: 'еды',
-  gold: 'золота',
-  stone: 'камня',
-  iron: 'железа'
+const R={
+ lumberjack:{
+  name:'Лесник',icon:'👷',
+  cost:{food:50,coins:5},
+  salary:{food:50,coins:10},
+  salaryInterval:3
+ },
+ hunter:{
+  name:'Охотник',icon:'🏹',
+  cost:{food:100,coins:25}
+ },
+ mason:{
+  name:'Каменщик',icon:'🪨',
+  cost:{food:100,coins:30},
+  salary:{food:70,coins:15},
+  salaryInterval:3,
+  time:50,amount:50,resource:'stone'
+ },
+ miner:{
+  name:'Рудокоп',icon:'⛏️',
+  cost:{food:100,coins:30},
+  salary:{food:70,coins:20},
+  salaryInterval:3,
+  time:75,amount:30,resource:'iron'
+ },
+ minter:{
+  name:'Чеканщик',icon:'👨‍🏭',
+  cost:{food:100,coins:25},
+  salary:{food:60,coins:20},
+  salaryInterval:3
+ },
+ treasurer:{
+  name:'Казначей',icon:'👤',
+  salary:{food:50,coins:10},
+  salaryInterval:3
+ }
 };
 
-function costTextOf(cost) {
-  return Object.keys(cost)
-    .map(k => cost[k] + RES_ICONS[k])
-    .join(' ');
-}
-
-function costText(type) {
-  return costTextOf(BUILDINGS[type].cost);
-}
-
-function getMissingForCost(cost) {
-  const missing = [];
-
-  for (const key in cost) {
-    if (resources[key] < cost[key]) {
-      missing.push(RES_NAMES[key]);
-    }
-  }
-
-  return missing;
-}
-
-function getMissingResources(type) {
-  return getMissingForCost(BUILDINGS[type].cost);
-}
-
-function payCost(cost) {
-
-  if (getMissingForCost(cost).length > 0) {
-    return false;
-  }
-
-  for (const key in cost) {
-    resources[key] -= cost[key];
-  }
-
-  updateResourcesUI();
-
-  return true;
-}
-
-// ========================================
-// ИНТЕРФЕЙС
-// ========================================
-
-let buildMode = null;
-
-const buildButtons = {};
-
-for (const type in BUILDINGS) {
-  buildButtons[type] =
-    document.getElementById('btn-' + type);
-}
-
-const statusText =
-  document.getElementById('status-text');
-
-const hirePanel =
-  document.getElementById('hire-panel');
-
-const btnHire =
-  document.getElementById('btn-hire');
-
-const campInfo =
-  document.getElementById('camp-info');
-
-let statusTimer = null;
-
-function notify(message, duration = 2000) {
-
-  clearTimeout(statusTimer);
-
-  statusText.innerText = message;
-  statusText.style.opacity = 1;
-
-  if (duration > 0) {
-    statusTimer = setTimeout(() => {
-      statusText.style.opacity = 0;
-    }, duration);
-  }
-
-}
-
-function updateResourcesUI() {
-
-  for (const key in resources) {
-
-    const el =
-      document.getElementById('res-' + key);
-
-    if (el) {
-      el.innerText = resources[key];
-    }
-
-  }
-
-}
-
-function getCampWorkers(camp) {
-  return workers.filter(w => w.home === camp);
-}
-
-function updateCampUI() {
-
-  if (!selectedBuilding) return;
-
-  const count =
-    getCampWorkers(selectedBuilding).length;
-
-  campInfo.innerText =
-    `Лесники: ${count}/${MAX_WORKERS_PER_CAMP}`;
-
-  btnHire.innerText =
-    `👷 Нанять (${costTextOf(WORKER_COST)})`;
-
-  btnHire.disabled =
-    count >= MAX_WORKERS_PER_CAMP;
-
-  if (btnHire.disabled) {
-    btnHire.innerText = 'Лагерь заполнен';
-  }
-
-}
-
-// ========================================
-// КАРТА
-// ========================================
-
-function initMap() {
-
-  mapData = [];
-
-  for (let y = 0; y < MAP_HEIGHT; y++) {
-
-    const row = [];
-
-    for (let x = 0; x < MAP_WIDTH; x++) {
-
-      if (
-        x === 0 ||
-        x === MAP_WIDTH - 1 ||
-        y === 0 ||
-        y === MAP_HEIGHT - 1
-      ) {
-        row.push('water');
-      } else {
-        row.push('grass');
-      }
-
-    }
-
-    mapData.push(row);
-
-  }
-
-}
-
-function initTrees() {
-
-  trees = [];
-
-  for (let y = 0; y < MAP_HEIGHT; y++) {
-
-    for (let x = 0; x < MAP_WIDTH; x++) {
-
-      if (
-        mapData[y][x] === 'grass' &&
-        Math.random() < TREE_DENSITY
-      ) {
-        trees.push({ x, y, hp: 3 });
-      }
-
-    }
-
-  }
-
-}
-
-function resize() {
-
-  dpr = window.devicePixelRatio || 1;
-
-  W = window.innerWidth;
-  H = window.innerHeight;
-
-  canvas.width = Math.round(W * dpr);
-  canvas.height = Math.round(H * dpr);
-
-  draw();
-
-}
-
-window.addEventListener('resize', resize);
-
-window.addEventListener(
-  'orientationchange',
-  () => setTimeout(resize, 100)
-);
-
-// ========================================
-// ОТРИСОВКА
-// ========================================
-
-function draw() {
-
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  ctx.fillStyle = '#1a1a1a';
-  ctx.fillRect(0, 0, W, H);
-
-  ctx.save();
-
-  ctx.translate(camera.x, camera.y);
-  ctx.scale(zoom, zoom);
-
-  // Земля и вода
-
-  for (let y = 0; y < MAP_HEIGHT; y++) {
-
-    for (let x = 0; x < MAP_WIDTH; x++) {
-
-      const tile = mapData[y][x];
-      const px = x * TILE_SIZE;
-      const py = y * TILE_SIZE;
-
-      if (tile === 'grass') {
-
-        ctx.fillStyle =
-          (x + y) % 2 === 0
-          ? '#4a5a3a'
-          : '#425232';
-
-      } else {
-
-        ctx.fillStyle =
-          (x + y) % 2 === 0
-          ? '#1e3a5f'
-          : '#1b3456';
-
-      }
-
-      ctx.fillRect(
-        px, py,
-        TILE_SIZE, TILE_SIZE
-      );
-
-    }
-
-  }
-
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-
-  // Деревья
-
-  for (const t of trees) {
-
-    ctx.fillStyle = '#fff';
-    ctx.font = '40px sans-serif';
-
-    ctx.fillText(
-      '🌲',
-      t.x * TILE_SIZE + TILE_SIZE / 2,
-      t.y * TILE_SIZE + TILE_SIZE / 2
-    );
-
-    ctx.fillStyle = '#ffd24a';
-    ctx.font = '12px sans-serif';
-
-    ctx.fillText(
-      t.hp,
-      t.x * TILE_SIZE + TILE_SIZE - 10,
-      t.y * TILE_SIZE + 10
-    );
-
-  }
-
-  // Здания
-
-  for (const b of buildings) {
-
-    const px = b.x * TILE_SIZE;
-    const py = b.y * TILE_SIZE;
-
-    ctx.fillStyle = '#888';
-
-    ctx.fillRect(
-      px + 4, py + 4,
-      TILE_SIZE - 8, TILE_SIZE - 8
-    );
-
-    ctx.fillStyle = '#555';
-
-    ctx.fillRect(
-      px + 8, py + 8,
-      TILE_SIZE - 16, TILE_SIZE - 16
-    );
-
-    ctx.fillStyle = '#fff';
-    ctx.font = '20px sans-serif';
-
-    ctx.fillText(
-      BUILDINGS[b.type].icon,
-      px + TILE_SIZE / 2,
-      py + TILE_SIZE / 2
-    );
-
-  }
-
-  // Выбранное здание
-
-  if (selectedBuilding) {
-
-    ctx.strokeStyle = '#ffd24a';
-    ctx.lineWidth = 3;
-
-    ctx.strokeRect(
-      selectedBuilding.x * TILE_SIZE + 2,
-      selectedBuilding.y * TILE_SIZE + 2,
-      TILE_SIZE - 4,
-      TILE_SIZE - 4
-    );
-
-  }
-
-  // Лесники
-
-  for (const w of workers) {
-
-    ctx.font = '28px sans-serif';
-    ctx.fillStyle = '#fff';
-
-    ctx.fillText(
-      '👷',
-      w.px + TILE_SIZE / 2,
-      w.py + TILE_SIZE / 2
-    );
-
-    // Прогресс рубки
-
-    if (w.choppingProgress > 0) {
-
-      const barW = TILE_SIZE * 0.8;
-      const barH = 6;
-
-      const bx =
-        w.px + (TILE_SIZE - barW) / 2;
-
-      const by = w.py - 10;
-
-      ctx.fillStyle = 'rgba(0,0,0,.5)';
-      ctx.fillRect(bx, by, barW, barH);
-
-      ctx.fillStyle = '#8bdc8b';
-
-      ctx.fillRect(
-        bx,
-        by,
-        barW * Math.min(
-          1,
-          w.choppingProgress / CHOP_SECONDS
-        ),
-        barH
-      );
-
-    }
-
-    // Статус лесника
-
-    let icon = '';
-
-    if (w.carryingWood > 0) {
-
-      icon = '🪵';
-
-    } else if (w.waiting === 'salary') {
-
-      icon = '⚠️';
-
-    } else if (
-      w.waiting === 'trees' ||
-      w.waiting === 'mill'
-    ) {
-
-      icon = '💤';
-
-    }
-
-    if (icon) {
-
-      ctx.font = '20px sans-serif';
-      ctx.fillStyle = '#fff';
-
-      ctx.fillText(
-        icon,
-        w.px + TILE_SIZE / 2,
-        w.py - 25
-      );
-
-    }
-
-  }
-
-  ctx.restore();
-
-}
-
-// ========================================
-// ВЫБОР ЗДАНИЙ
-// ========================================
-
-function clearBuildMode() {
-
-  if (buildMode) {
-    buildButtons[buildMode]
-      .classList.remove('active');
-  }
-
-  buildMode = null;
-
-}
-
-function deselectBuilding() {
-
-  selectedBuilding = null;
-  hirePanel.style.display = 'none';
-
-}
-
-function selectBuilding(type) {
-
-  if (buildMode === type) {
-
-    clearBuildMode();
-
-    notify('Режим строительства отменён');
-
-    return;
-
-  }
-
-  const missing = getMissingResources(type);
-
-  if (missing.length > 0) {
-
-    notify('Не хватает: ' + missing.join(', '));
-
-    return;
-
-  }
-
-  deselectBuilding();
-  clearBuildMode();
-
-  buildMode = type;
-
-  buildButtons[type]
-    .classList.add('active');
-
-  notify(
-    `Нажмите на карту, чтобы поставить ${BUILDINGS[type].acc} (${costText(type)})`,
-    0
-  );
-
-  draw();
-
-}
-
-for (const type in buildButtons) {
-
-  buildButtons[type].addEventListener(
-    'click',
-    () => selectBuilding(type)
-  );
-
-}
-
-function handleMapTap(e) {
-
-  const clientX = e.changedTouches
-    ? e.changedTouches[0].clientX
-    : e.clientX;
-
-  const clientY = e.changedTouches
-    ? e.changedTouches[0].clientY
-    : e.clientY;
-
-  const t = screenToTile(clientX, clientY);
-
-  const b = buildings.find(
-    b => b.x === t.x && b.y === t.y
-  );
-
-  if (b && b.type === 'laborcamp') {
-
-    selectedBuilding = b;
-
-    hirePanel.style.display = 'block';
-
-    updateCampUI();
-
-  } else {
-
-    deselectBuilding();
-
-  }
-
-  draw();
-
-}
-
-// ========================================
-// НОВАЯ ПРОХОДИМОСТЬ КЛЕТОК
-// ========================================
-
-function isWalkable(x, y) {
-
-  // Границы карты
-
-  if (
-    x < 0 ||
-    x >= MAP_WIDTH ||
-    y < 0 ||
-    y >= MAP_HEIGHT
-  ) {
-    return false;
-  }
-
-  // Вода непроходима
-
-  if (mapData[y][x] !== 'grass') {
-    return false;
-  }
-
-  // Здания непроходимы
-
-  if (
-    buildings.some(
-      b => b.x === x && b.y === y
-    )
-  ) {
-    return false;
-  }
-
-  // Деревья больше не мешают движению
-
-  return true;
-
-}
-
-// ========================================
-// ПРОВЕРКА ДВИЖЕНИЯ ПО ДИАГОНАЛИ
-// ========================================
-
-function canStep(x, y, nx, ny) {
-
-  const dx = nx - x;
-  const dy = ny - y;
-
-  if (
-    Math.abs(dx) > 1 ||
-    Math.abs(dy) > 1 ||
-    (dx === 0 && dy === 0)
-  ) {
-    return false;
-  }
-
-  if (!isWalkable(nx, ny)) {
-    return false;
-  }
-
-  // Нельзя срезать углы зданий
-  // или проходить по диагонали через воду
-
-  if (dx !== 0 && dy !== 0) {
-
-    if (
-      !isWalkable(x + dx, y) ||
-      !isWalkable(x, y + dy)
-    ) {
-      return false;
-    }
-
-  }
-
-  return true;
-
-}
-
-// ========================================
-// ПОЯВЛЕНИЕ ЛЕСНИКА
-// ========================================
-
-function findSpawnTile(b) {
-
-  const maxRadius = 5;
-
-  for (
-    let radius = 1;
-    radius <= maxRadius;
-    radius++
-  ) {
-
-    for (
-      let dy = -radius;
-      dy <= radius;
-      dy++
-    ) {
-
-      for (
-        let dx = -radius;
-        dx <= radius;
-        dx++
-      ) {
-
-        if (
-          Math.abs(dx) !== radius &&
-          Math.abs(dy) !== radius
-        ) {
-          continue;
-        }
-
-        const x = b.x + dx;
-        const y = b.y + dy;
-
-        if (!isWalkable(x, y)) {
-          continue;
-        }
-
-        if (
-          workers.some(w =>
-            (w.x === x && w.y === y) ||
-            (
-              w.path.length > 0 &&
-              w.path[0].x === x &&
-              w.path[0].y === y
-            )
-          )
-        ) {
-          continue;
-        }
-
-        return { x, y };
-
-      }
-
-    }
-
-  }
-
-  return null;
-
-}
-
-// ========================================
-// НАЙМ ЛЕСНИКА
-// ========================================
-
-btnHire.addEventListener('click', () => {
-
-  if (!selectedBuilding) return;
-
-  const camp = selectedBuilding;
-
-  if (
-    getCampWorkers(camp).length >=
-    MAX_WORKERS_PER_CAMP
-  ) {
-
-    notify('В лагере уже 3 лесника');
-
-    return;
-
-  }
-
-  const missing = getMissingForCost(WORKER_COST);
-
-  if (missing.length > 0) {
-
-    notify('Не хватает: ' + missing.join(', '));
-
-    return;
-
-  }
-
-  const p = findSpawnTile(camp);
-
-  if (!p) {
-
-    notify('Нет свободного места для лесника');
-
-    return;
-
-  }
-
-  if (!payCost(WORKER_COST)) return;
-
-  workers.push({
-
-    x: p.x,
-    y: p.y,
-
-    px: p.x * TILE_SIZE,
-    py: p.y * TILE_SIZE,
-
-    role: 'lumberjack',
-
-    home: camp,
-
-    target: null,
-    path: [],
-
-    choppingProgress: 0,
-    carryingWood: 0,
-
-    deliveries: 0,
-    waiting: '',
-    retryAt: 0
-
-  });
-
-  updateCampUI();
-
-  if (
-    !buildings.some(
-      b => b.type === 'lumbermill'
-    )
-  ) {
-
-    notify('Лесник нанят. Постройте лесопилку!');
-
-  } else {
-
-    notify('Лесник нанят!');
-
-  }
-
-  draw();
-
-});
-
-// ========================================
-// КООРДИНАТЫ
-// ========================================
-
-function screenToTile(clientX, clientY) {
-
-  const rect = canvas.getBoundingClientRect();
-
-  const sx = clientX - rect.left;
-  const sy = clientY - rect.top;
-
-  return {
-
-    x: Math.floor(
-      (sx - camera.x) /
-      (TILE_SIZE * zoom)
-    ),
-
-    y: Math.floor(
-      (sy - camera.y) /
-      (TILE_SIZE * zoom)
-    )
-
-  };
-
-}
-
-// ========================================
-// КАМЕРА
-// ========================================
-
-let isDragging = false;
-let hasMoved = false;
-
-let lastTouch = { x: 0, y: 0 };
-let touchStart = { x: 0, y: 0 };
-
-function handleStart(e) {
-
-  isDragging = true;
-  hasMoved = false;
-
-  const clientX = e.touches
-    ? e.touches[0].clientX
-    : e.clientX;
-
-  const clientY = e.touches
-    ? e.touches[0].clientY
-    : e.clientY;
-
-  lastTouch = { x: clientX, y: clientY };
-
-  touchStart = { x: clientX, y: clientY };
-
-}
-
-function handleMove(e) {
-
-  if (!isDragging) return;
-
-  const clientX = e.touches
-    ? e.touches[0].clientX
-    : e.clientX;
-
-  const clientY = e.touches
-    ? e.touches[0].clientY
-    : e.clientY;
-
-  if (
-    Math.abs(clientX - touchStart.x) > 5 ||
-    Math.abs(clientY - touchStart.y) > 5
-  ) {
-    hasMoved = true;
-  }
-
-  if (hasMoved) {
-
-    camera.x += clientX - lastTouch.x;
-    camera.y += clientY - lastTouch.y;
-
-    lastTouch = {
-      x: clientX,
-      y: clientY
-    };
-
-    draw();
-
-  }
-
-}
-
-// ========================================
-// СТРОИТЕЛЬСТВО
-// ========================================
-
-function handleEnd(e) {
-
-  if (!isDragging) return;
-
-  isDragging = false;
-
-  if (hasMoved) return;
-
-  if (!buildMode) {
-
-    handleMapTap(e);
-
-    return;
-
-  }
-
-  const clientX = e.changedTouches
-    ? e.changedTouches[0].clientX
-    : e.clientX;
-
-  const clientY = e.changedTouches
-    ? e.changedTouches[0].clientY
-    : e.clientY;
-
-  const t = screenToTile(clientX, clientY);
-
-  const mapX = t.x;
-  const mapY = t.y;
-
-  if (
-    mapX < 0 ||
-    mapX >= MAP_WIDTH ||
-    mapY < 0 ||
-    mapY >= MAP_HEIGHT
-  ) {
-    return;
-  }
-
-  if (mapData[mapY][mapX] === 'water') {
-
-    notify('Нельзя строить на воде');
-
-    return;
-
-  }
-
-  // На деревьях строить по-прежнему нельзя
-
-  if (
-    trees.some(
-      t => t.x === mapX && t.y === mapY
-    )
-  ) {
-
-    notify('Здесь растёт дерево');
-
-    return;
-
-  }
-
-  if (
-    buildings.some(
-      b => b.x === mapX && b.y === mapY
-    )
-  ) {
-
-    notify('Здесь уже есть здание');
-
-    return;
-
-  }
-
-  // Защита текущей клетки и пути рабочего
-
-  if (
-
-    workers.some(w => {
-
-      if (w.x === mapX && w.y === mapY) {
-        return true;
-      }
-
-      if (!w.path.length) return false;
-
-      const next = w.path[0];
-
-      if (next.x === mapX && next.y === mapY) {
-        return true;
-      }
-
-      // Не перекрываем угол при движении
-      // лесника по диагонали
-
-      if (next.x !== w.x && next.y !== w.y) {
-
-        return (
-          (mapX === next.x && mapY === w.y) ||
-          (mapX === w.x && mapY === next.y)
-        );
-
-      }
-
-      return false;
-
-    })
-
-  ) {
-
-    notify('Здесь находится лесник или его путь');
-
-    return;
-
-  }
-
-  const missing = getMissingResources(buildMode);
-
-  if (missing.length > 0) {
-
-    clearBuildMode();
-
-    notify('Не хватает: ' + missing.join(', '));
-
-    return;
-
-  }
-
-  const builtType = buildMode;
-
-  if (!payCost(BUILDINGS[builtType].cost)) {
-    return;
-  }
-
-  buildings.push({
-    x: mapX,
-    y: mapY,
-    type: builtType
-  });
-
-  clearBuildMode();
-
-  for (const w of workers) {
-    w.retryAt = 0;
-  }
-
-  notify(BUILDINGS[builtType].built);
-
-  draw();
-
-}
-
-// ========================================
-// УПРАВЛЕНИЕ
-// ========================================
-
-canvas.addEventListener('mousedown', handleStart);
-
-window.addEventListener('mousemove', handleMove);
-
-window.addEventListener('mouseup', handleEnd);
-
-canvas.addEventListener(
-  'touchstart',
-  handleStart,
-  { passive: false }
-);
-
-canvas.addEventListener(
-  'touchmove',
-  e => {
-    e.preventDefault();
-    handleMove(e);
-  },
-  { passive: false }
-);
-
-canvas.addEventListener(
-  'touchend',
-  e => {
-    e.preventDefault();
-    handleEnd(e);
-  },
-  { passive: false }
-);
-
-canvas.addEventListener(
-  'touchcancel',
-  () => {
-    isDragging = false;
-  }
-);
-
-[
-  'gesturestart',
-  'gesturechange',
-  'gestureend'
-].forEach(name => {
-
-  document.addEventListener(
-    name,
-    e => e.preventDefault()
-  );
-
-});
-
-// ========================================
-// МАСШТАБИРОВАНИЕ
-// ========================================
-
-const zoomInBtn =
-  document.getElementById('zoom-in');
-
-const zoomOutBtn =
-  document.getElementById('zoom-out');
-
-function changeZoom(step) {
-
-  const oldZoom = zoom;
-
-  zoom = Math.round(
-    Math.max(
-      ZOOM_MIN,
-      Math.min(zoom + step, ZOOM_MAX)
-    ) * 10
-  ) / 10;
-
-  const cx = W / 2;
-  const cy = H / 2;
-
-  camera.x =
-    cx - (cx - camera.x) * (zoom / oldZoom);
-
-  camera.y =
-    cy - (cy - camera.y) * (zoom / oldZoom);
-
-  draw();
-
-}
-
-zoomInBtn.addEventListener(
-  'click',
-  () => changeZoom(0.1)
-);
-
-zoomOutBtn.addEventListener(
-  'click',
-  () => changeZoom(-0.1)
-);
-
-// ========================================
-// ЭКОНОМИКА
-// ========================================
-
-function updateEconomy() {
-
-  let changed = false;
-
-  for (const b of buildings) {
-
-    const income = BUILDINGS[b.type].income;
-
-    if (!income) continue;
-
-    for (const key in income) {
-      resources[key] += income[key];
-    }
-
-    changed = true;
-
-  }
-
-  if (changed) updateResourcesUI();
-
-}
-
-setInterval(updateEconomy, 1000);
-
-// ========================================
-// ВОСЕМЬ НАПРАВЛЕНИЙ ДВИЖЕНИЯ
-// ========================================
-
-const DIRECTIONS = [
-
-  { x: 0, y: -1 },
-  { x: 0, y: 1 },
-  { x: -1, y: 0 },
-  { x: 1, y: 0 },
-
-  { x: -1, y: -1 },
-  { x: 1, y: -1 },
-  { x: -1, y: 1 },
-  { x: 1, y: 1 }
-
+const dirs=[
+ [0,-1],[0,1],[-1,0],[1,0],
+ [-1,-1],[1,-1],[-1,1],[1,1]
 ];
 
-// ========================================
-// ПОИСК КРАТЧАЙШЕГО МАРШРУТА
-// ========================================
+let buildings=[],trees=[],workers=[];
+let animals=[],respawns=[];
+let mode=null,selected=null,zoom=1;
+let camera={x:0,y:0};
+let W,H,dpr,clock=0,noticeUntil=0;
+let headquarters,saleTarget=null;
 
-function routeToObject(worker, objects) {
+const costText=c=>Object.entries(c)
+ .map(([k,v])=>v+icons[k]).join(' ');
 
-  if (!objects.length) return null;
+const affordable=c=>Object.entries(c)
+ .every(([k,v])=>resources[k]>=v);
 
-  const goals = new Map();
-
-  // Рабочие подходят к объекту сбоку
-
-  for (const object of objects) {
-
-    for (const d of DIRECTIONS.slice(0, 4)) {
-
-      const x = object.x + d.x;
-      const y = object.y + d.y;
-
-      if (!isWalkable(x, y)) continue;
-
-      const key = x + ',' + y;
-
-      if (!goals.has(key)) {
-        goals.set(key, object);
-      }
-
-    }
-
-  }
-
-  if (!goals.size) return null;
-
-  const start = {
-    x: worker.x,
-    y: worker.y,
-    cost: 0,
-    parent: null
-  };
-
-  const queue = [start];
-
-  const best = new Map([
-    [start.x + ',' + start.y, 0]
-  ]);
-
-  while (queue.length > 0) {
-
-    // Выбираем кратчайший маршрут
-    // с учётом длины диагонали
-
-    queue.sort((a, b) => b.cost - a.cost);
-
-    const current = queue.pop();
-
-    const key =
-      current.x + ',' + current.y;
-
-    if (current.cost > best.get(key)) {
-      continue;
-    }
-
-    if (goals.has(key)) {
-
-      const path = [];
-
-      let node = current;
-
-      while (node.parent) {
-
-        path.push({
-          x: node.x,
-          y: node.y
-        });
-
-        node = node.parent;
-
-      }
-
-      path.reverse();
-
-      return {
-        object: goals.get(key),
-        path
-      };
-
-    }
-
-    for (const d of DIRECTIONS) {
-
-      const x = current.x + d.x;
-      const y = current.y + d.y;
-
-      const nextKey = x + ',' + y;
-
-      if (
-        !canStep(
-          current.x,
-          current.y,
-          x,
-          y
-        )
-      ) {
-        continue;
-      }
-
-      const cost =
-        current.cost + Math.hypot(d.x, d.y);
-
-      if (
-        cost >= (best.get(nextKey) ?? Infinity)
-      ) {
-        continue;
-      }
-
-      best.set(nextKey, cost);
-
-      queue.push({
-        x,
-        y,
-        cost,
-        parent: current
-      });
-
-    }
-
-  }
-
-  return null;
-
+function hud(){
+ $('top').innerHTML=Object.entries(resources)
+ .map(([k,v])=>'<span title="'+resourceNames[k]+'">'+
+ icons[k]+' '+v+'</span>').join('');
 }
 
-function isAdjacent(worker, target) {
-
-  if (!target) return false;
-
-  return (
-    Math.abs(worker.x - target.x) +
-    Math.abs(worker.y - target.y)
-  ) === 1;
-
+function pay(c){
+ if(!affordable(c))return false;
+ for(const k in c)resources[k]-=c[k];
+ hud();
+ return true;
 }
 
-function resetTarget(worker) {
-
-  worker.target = null;
-  worker.path = [];
-  worker.choppingProgress = 0;
-
+function addResource(k,v){
+ resources[k]+=v;
+ hud();
 }
 
-// ========================================
-// НОВОЕ ПЕРЕДВИЖЕНИЕ ЛЕСНИКА
-// ========================================
+function headquartersTick(dt){
+ hqIncomeTimer+=dt;
+ while(hqIncomeTimer>=HQ_INCOME_INTERVAL){
+  hqIncomeTimer-=HQ_INCOME_INTERVAL;
+  addResource('coins',HQ_INCOME);
+ }
+}
 
-function moveWorker(worker, dt) {
+function notify(s){
+ $('status').textContent=s;
+ $('status').hidden=false;
+ noticeUntil=clock+3;
+}
 
-  if (!worker.path.length) return false;
+const same=(a,b)=>a.x===b.x&&a.y===b.y;
+const grass=(x,y)=>x>0&&y>0&&x<N-1&&y<N-1;
+const sizeOf=b=>B[b.type]?.size||1;
 
-  const nextStep = worker.path[0];
+function contains(b,x,y){
+ let s=sizeOf(b);
+ return x>=b.x&&x<b.x+s&&y>=b.y&&y<b.y+s;
+}
 
-  if (
-    !canStep(
-      worker.x,
-      worker.y,
-      nextStep.x,
-      nextStep.y
-    )
-  ) {
+function walk(x,y){
+ return grass(x,y)&&
+ !buildings.some(b=>contains(b,x,y));
+}
 
-    worker.px = worker.x * TILE_SIZE;
-    worker.py = worker.y * TILE_SIZE;
+function stepOK(x,y,nx,ny){
+ let dx=nx-x,dy=ny-y;
+ return Math.abs(dx)<=1&&Math.abs(dy)<=1&&
+ (dx||dy)&&walk(nx,ny)&&
+ (!dx||!dy||(walk(x+dx,y)&&walk(x,y+dy)));
+}
 
-    resetTarget(worker);
+function perimeter(o){
+ let s=sizeOf(o),out=[];
+ for(let i=0;i<s;i++){
+  out.push({x:o.x+i,y:o.y-1});
+  out.push({x:o.x+i,y:o.y+s});
+  out.push({x:o.x-1,y:o.y+i});
+  out.push({x:o.x+s,y:o.y+i});
+ }
+ return out.filter(p=>walk(p.x,p.y));
+}
 
-    return true;
+function adjacent(w,o){
+ return !!o&&perimeter(o).some(p=>same(w,p));
+}
 
+function ofType(type){
+ return buildings.filter(b=>b.type===type);
+}
+
+// МАРШРУТЫ
+
+function route(w,objects,range=1){
+ if(!objects.length)return null;
+ const goals=new Map();
+
+ for(const o of objects){
+  if(range===1){
+   for(const p of perimeter(o))
+    goals.set(p.x+','+p.y,o);
+  }else{
+   for(let y=1;y<N-1;y++)
+    for(let x=1;x<N-1;x++)
+     if(walk(x,y)&&Math.hypot(x-o.x,y-o.y)<=range)
+      goals.set(x+','+y,o);
+  }
+ }
+
+ let q=[{x:w.x,y:w.y,c:0,p:[]}];
+ let best=new Map([[w.x+','+w.y,0]]);
+
+ while(q.length){
+  q.sort((a,b)=>b.c-a.c);
+  let a=q.pop(),key=a.x+','+a.y;
+
+  if(a.c>best.get(key))continue;
+  if(goals.has(key))
+   return {target:goals.get(key),path:a.p};
+
+  for(const [dx,dy] of dirs){
+   let x=a.x+dx,y=a.y+dy;
+   let k=x+','+y,c=a.c+Math.hypot(dx,dy);
+
+   if(stepOK(a.x,a.y,x,y)&&
+      c<(best.get(k)??Infinity)){
+    best.set(k,c);
+    q.push({x,y,c,p:[...a.p,{x,y}]});
+   }
+  }
+ }
+ return null;
+}
+
+function move(w,dt,speed=SPEED){
+ let p=w.path[0];
+ if(!p)return false;
+
+ if(!stepOK(w.x,w.y,p.x,p.y)){
+  w.path=[];
+  w.px=w.x*T;
+  w.py=w.y*T;
+  return false;
+ }
+
+ let dx=p.x*T-w.px,dy=p.y*T-w.py;
+ let d=Math.hypot(dx,dy),s=speed*dt;
+
+ if(d<=s){
+  w.x=p.x;w.y=p.y;
+  w.px=p.x*T;w.py=p.y*T;
+  w.path.shift();
+ }else{
+  w.px+=dx/d*s;
+  w.py+=dy/d*s;
+ }
+ return true;
+}
+
+function stopAfterStep(w){
+ if(w.path.length>1)
+  w.path=w.path.slice(0,1);
+}
+
+function setRoute(w,objects,range=1){
+ let r=route(w,objects,range);
+ if(r){
+  w.path=r.path;
+  return r.target;
+ }
+ w.retry=clock+1;
+ return null;
+}
+
+function home(w,reason){
+ w.state=reason;
+ w.target=null;
+
+ if(!adjacent(w,w.home)&&clock>=w.retry)
+  setRoute(w,[w.home]);
+}
+
+function goTo(w,objects,field='target'){
+ if(!objects.includes(w[field]))
+  w[field]=null;
+
+ if(w[field]&&adjacent(w,w[field]))
+  return w[field];
+
+ if(clock>=w.retry){
+  w[field]=setRoute(w,objects);
+  if(w[field]&&adjacent(w,w[field]))
+   return w[field];
+ }
+ return null;
+}
+
+// ЖИВОТНЫЕ
+
+function animalCount(type){
+ return animals.filter(a=>a.type===type).length;
+}
+
+function spawnAnimal(type){
+ if(animalCount(type)>=A[type].count)return false;
+
+ let cells=[];
+
+ for(let y=1;y<N-1;y++)
+  for(let x=1;x<N-1;x++)
+   if(walk(x,y)&&
+      !animals.some(a=>a.x===x&&a.y===y)&&
+      !workers.some(a=>a.x===x&&a.y===y))
+    cells.push({x,y});
+
+ if(!cells.length)return false;
+
+ let p=cells[Math.floor(Math.random()*cells.length)];
+
+ animals.push({
+  ...p,px:p.x*T,py:p.y*T,
+  type,hp:A[type].hp,path:[],
+  steps:0,pause:0,hurt:false,
+  attackers:new Set()
+ });
+
+ return true;
+}
+
+function respawnTick(){
+ for(let r of [...respawns]){
+  if(clock<r.at)continue;
+
+  if(animalCount(r.type)>=A[r.type].count||
+     spawnAnimal(r.type))
+   respawns.splice(respawns.indexOf(r),1);
+ }
+}
+
+function dangerDistance(x,y,attackers){
+ return Math.min(...attackers.map(w=>
+  Math.hypot(x-w.px,y-w.py)
+ ));
+}
+
+function escapeDirection(a,choices){
+ const attackers=[...a.attackers]
+  .filter(w=>workers.includes(w));
+
+ if(!attackers.length)
+  return choices[Math.floor(Math.random()*choices.length)];
+
+ const current=dangerDistance(a.px,a.py,attackers);
+
+ const ranked=choices.map(([dx,dy])=>({
+  dx,dy,
+  distance:dangerDistance(
+   (a.x+dx)*T,(a.y+dy)*T,attackers
+  )
+ }));
+
+ const safer=ranked.filter(v=>v.distance>current);
+ const pool=safer.length?safer:ranked;
+
+ pool.sort((u,v)=>v.distance-u.distance);
+
+ const best=pool.filter(v=>
+  v.distance>=pool[0].distance-T*.45
+ );
+
+ const chosen=best[Math.floor(Math.random()*best.length)];
+
+ return [chosen.dx,chosen.dy];
+}
+
+function animalTick(a,dt){
+ let s=A[a.type];
+
+ if(a.path.length){
+  move(a,dt,T/(a.hurt?1:s.speed));
+
+  if(!a.path.length){
+   a.steps++;
+   if(a.steps>=s.steps){
+    a.steps=0;
+    a.pause=a.hurt?s.hurtPause:s.pause;
+   }
+  }
+  return;
+ }
+
+ if(a.pause>0){
+  a.pause=Math.max(0,a.pause-dt);
+  return;
+ }
+
+ let choices=dirs.filter(([dx,dy])=>
+  stepOK(a.x,a.y,a.x+dx,a.y+dy)
+ );
+
+ if(!choices.length)return;
+
+ let [dx,dy]=a.hurt
+  ?escapeDirection(a,choices)
+  :choices[Math.floor(Math.random()*choices.length)];
+
+ a.path=[{x:a.x+dx,y:a.y+dy}];
+}
+
+// РАБОТНИКИ
+
+function createWorker(role,camp,p){
+ let w={
+  ...p,px:p.x*T,py:p.y*T,
+  role,home:camp,path:[],
+  target:null,deliveryTarget:null,
+  carry:null,chop:0,progress:0,
+  deliveries:0,rest:0,
+  counts:{hare:0,deer:0,boar:0},
+  debt:0,hp:100,shot:0,retry:0,
+  mine:null,reservedIron:0,
+  displaced:false,relocating:false,
+  state:'Готов к работе'
+ };
+
+ workers.push(w);
+ return w;
+}
+
+function campCount(camp){
+ return workers.filter(w=>w.home===camp).length;
+}
+
+function hire(role){
+ let camp=selected;
+
+ if(!camp||camp.type!=='laborcamp'||
+    !buildings.includes(camp))return;
+
+ if(!R[role]?.cost)return;
+
+ if(campCount(camp)>=3)
+  return notify('Лагерь заполнен');
+
+ let p;
+
+ for(let r=1;r<=5&&!p;r++)
+  for(let y=camp.y-r;y<=camp.y+r&&!p;y++)
+   for(let x=camp.x-r;x<=camp.x+r&&!p;x++)
+    if(walk(x,y)&&!occupied(x,y))
+     p={x,y};
+
+ if(!p)return notify('Нет свободного места');
+ if(!pay(R[role].cost))
+  return notify('Недостаточно ресурсов');
+
+ createWorker(role,camp,p);
+ renderPanel();
+}
+
+// ЗАРПЛАТЫ
+
+function settleSalary(w){
+ const spec=R[w.role];
+
+ if(w.deliveries<spec.salaryInterval)return true;
+
+ if(w.state==='Нет зарплаты'&&
+    !adjacent(w,w.home)){
+  home(w,'Нет зарплаты');
+  return false;
+ }
+
+ if(!pay(spec.salary)){
+  home(w,'Нет зарплаты');
+  return false;
+ }
+
+ w.deliveries=0;
+ w.state='Готов к работе';
+
+ if(w.role==='minter')
+  w.rest=120;
+
+ return true;
+}
+
+function delivered(w){
+ w.deliveries++;
+
+ if(w.deliveries>=R[w.role].salaryInterval){
+  w.retry=0;
+  settleSalary(w);
+ }
+}
+
+// ЛЕСНИК
+
+function lumber(w,dt){
+ if(w.path.length){
+  move(w,dt);
+  return;
+ }
+
+ if(w.carry){
+  w.state='Доставка древесины';
+
+  let mill=goTo(w,ofType('lumbermill'),'deliveryTarget');
+
+  if(mill){
+   addResource('wood',30);
+   w.carry=null;
+   w.deliveryTarget=null;
+   delivered(w);
+  }
+  return;
+ }
+
+ if(!settleSalary(w))return;
+
+ if(!ofType('lumbermill').length){
+  home(w,'Нет лесопилки');
+  return;
+ }
+
+ if(!trees.length){
+  home(w,'Нет деревьев');
+  return;
+ }
+
+ w.state='Рубка леса';
+
+ if(!trees.includes(w.target)||!adjacent(w,w.target)){
+  w.target=null;
+  w.chop=0;
+
+  if(clock>=w.retry)
+   w.target=setRoute(w,trees);
+
+  return;
+ }
+
+ w.chop+=dt;
+
+ if(w.chop>=CHOP_TIME){
+  if(--w.target.hp<=0)
+   trees=trees.filter(t=>t!==w.target);
+
+  w.target=null;
+  w.chop=0;
+  w.carry='wood';
+  w.state='Доставка древесины';
+ }
+}
+
+// ОХОТНИК
+
+function hunterSalary(w,type){
+ let a=A[type];
+
+ if(++w.counts[type]<3)return;
+
+ w.counts[type]=0;
+
+ if(pay({food:50,coins:a.coins})){
+  notify('Зарплата охотника: 50🍖 '+a.coins+'🪙');
+ }else if(pay({iron:a.iron})){
+  notify('Зарплата: '+a.iron+'⛓️');
+ }else{
+  w.debt+=a.coins;
+  notify('Долг охотнику: '+w.debt+'🪙');
+ }
+}
+
+function hunter(w,dt){
+ if(w.debt&&resources.coins){
+  let amount=Math.min(w.debt,resources.coins);
+  pay({coins:amount});
+  w.debt-=amount;
+ }
+
+ w.shot=Math.max(0,w.shot-dt);
+ let plants=ofType('foodplant');
+
+ if(w.path.length){
+  move(w,dt);
+  return;
+ }
+
+ if(w.carry){
+  w.state='Доставка добычи';
+  let plant=goTo(w,plants,'deliveryTarget');
+
+  if(plant){
+   let type=w.carry;
+   addResource('food',A[type].food);
+   w.carry=null;
+   w.deliveryTarget=null;
+   hunterSalary(w,type);
+  }
+  return;
+ }
+
+ if(!plants.length){
+  home(w,'Нет производ. цеха');
+  return;
+ }
+
+ if(!animals.length){
+  home(w,'Нет животных');
+  return;
+ }
+
+ if(!animals.includes(w.target)){
+  w.target=null;
+  if(clock<w.retry)return;
+
+  let sorted=[...animals].sort((a,b)=>
+   Math.hypot(a.px-w.px,a.py-w.py)-
+   Math.hypot(b.px-w.px,b.py-w.py)
+  );
+
+  for(let a of sorted){
+   if(route(w,[a],HUNTER_RANGE)){
+    w.target=a;
+    break;
+   }
   }
 
-  const targetPx = nextStep.x * TILE_SIZE;
-  const targetPy = nextStep.y * TILE_SIZE;
+  if(!w.target){
+   w.retry=clock+1;
+   return;
+  }
+ }
 
-  const dx = targetPx - worker.px;
-  const dy = targetPy - worker.py;
+ let a=w.target;
+ w.state='Охота: '+A[a.type].name;
 
-  const distance = Math.hypot(dx, dy);
+ if(Math.hypot(a.px-w.px,a.py-w.py)<=HUNTER_RANGE*T){
+  if(w.shot<=0){
+   w.shot=HUNTER_RELOAD;
+   a.hp-=HUNTER_DAMAGE;
+   a.hurt=true;
+   a.attackers.add(w);
+   a.pause=Math.min(a.pause,A[a.type].hurtPause);
+   w.flash=clock+.15;
+   w.flashTarget={px:a.px,py:a.py};
 
-  const step = WORKER_SPEED * dt;
+   if(a.hp<=0){
+    animals=animals.filter(v=>v!==a);
 
-  // Прямое движение: 2 секунды
-  // Диагональное движение: 2,83 секунды
+    let pending=respawns.filter(r=>r.type===a.type).length;
 
-  if (distance <= step) {
+    if(animalCount(a.type)+pending<A[a.type].count)
+     respawns.push({
+      type:a.type,
+      at:clock+A[a.type].respawn
+     });
 
-    worker.px = targetPx;
-    worker.py = targetPy;
+    w.carry=a.type;
+    w.target=null;
+    w.state='Доставка добычи';
+   }
+  }
+  return;
+ }
 
-    worker.x = nextStep.x;
-    worker.y = nextStep.y;
+ if(clock>=w.retry){
+  let r=route(w,[a],HUNTER_RANGE);
 
-    worker.path.shift();
+  if(r&&r.path.length)
+   w.path=[r.path[0]];
+  else{
+   let near=route(w,[a]);
+   if(near&&near.path.length)
+    w.path=[near.path[0]];
+   else
+    w.retry=clock+.5;
+  }
+ }
+}
 
-  } else {
+// ШАХТЫ
 
-    worker.px += (dx / distance) * step;
-    worker.py += (dy / distance) * step;
+function mineOccupancy(mine){
+ return workers.filter(w=>w.mine===mine).length;
+}
 
+function releaseMine(w){
+ w.mine=null;
+ w.progress=0;
+}
+
+function mining(w,dt){
+ const spec=R[w.role];
+
+ if(w.path.length){
+  move(w,dt);
+  return;
+ }
+
+ if(w.carry){
+  w.state='Доставка: '+resourceNames[spec.resource];
+
+  let warehouse=goTo(
+   w,ofType('warehouse'),'deliveryTarget'
+  );
+
+  if(warehouse){
+   addResource(spec.resource,spec.amount);
+   w.carry=null;
+   w.deliveryTarget=null;
+   delivered(w);
+  }
+  return;
+ }
+
+ if(!settleSalary(w)){
+  releaseMine(w);
+  return;
+ }
+
+ if(!ofType('warehouse').length){
+  releaseMine(w);
+  home(w,'Нет ресурсного склада');
+  return;
+ }
+
+ if(w.mine&&!buildings.includes(w.mine))
+  releaseMine(w);
+
+ if(!w.mine){
+  if(clock<w.retry)return;
+
+  let available=ofType('mine')
+   .filter(m=>mineOccupancy(m)<2);
+
+  let r=route(w,available);
+
+  if(!r){
+   w.state='Ожидание свободной шахты';
+   w.retry=clock+1;
+   return;
   }
 
+  w.mine=r.target;
+  w.path=r.path;
+  w.progress=0;
+  w.state='Идёт к шахте';
+  return;
+ }
+
+ if(!adjacent(w,w.mine)){
+  w.state='Идёт к шахте';
+
+  if(clock>=w.retry){
+   let r=route(w,[w.mine]);
+
+   if(r)w.path=r.path;
+   else{
+    releaseMine(w);
+    w.retry=clock+1;
+   }
+  }
+  return;
+ }
+
+ w.state='Добыча: '+resourceNames[spec.resource];
+ w.progress+=dt;
+
+ if(w.progress>=spec.time){
+  releaseMine(w);
+  w.carry=spec.resource;
+  w.deliveryTarget=null;
+  w.state='Доставка ресурсов';
+ }
+}
+
+// МОНЕТНЫЙ ДВОР
+
+function mintTick(m,dt){
+ for(let batch of m.batches)
+  batch.remaining-=dt;
+
+ let completed=m.batches.filter(b=>b.remaining<=0);
+
+ if(completed.length){
+  m.ready+=completed.length*100;
+  m.batches=m.batches.filter(b=>b.remaining>0);
+ }
+}
+
+function minter(w,dt){
+ if(w.path.length){
+  move(w,dt);
+  return;
+ }
+
+ if(w.rest>0){
+  if(!adjacent(w,w.home)){
+   home(w,'Возвращается на отдых');
+   return;
+  }
+
+  w.state='Отдых';
+  w.rest=Math.max(0,w.rest-dt);
+  return;
+ }
+
+ if(!settleSalary(w))return;
+ if(w.rest>0)return;
+
+ let mints=ofType('mint');
+ let warehouses=ofType('warehouse');
+
+ if(w.carry==='iron'){
+  if(!mints.length){
+   home(w,'Нет монетного двора');
+   return;
+  }
+
+  let available=mints.filter(
+   m=>m.batches.length<MINT_CAPACITY
+  );
+
+  let current=mints.find(m=>adjacent(w,m));
+
+  if(current&&current.batches.length<MINT_CAPACITY){
+   current.batches.push({remaining:MINT_TIME});
+   w.carry=null;
+   w.deliveryTarget=null;
+   w.target=null;
+   delivered(w);
+   return;
+  }
+
+  if(available.length){
+   w.state='Доставка 50 железа';
+
+   let m=goTo(w,available,'deliveryTarget');
+
+   if(m&&m.batches.length<MINT_CAPACITY){
+    m.batches.push({remaining:MINT_TIME});
+    w.carry=null;
+    w.deliveryTarget=null;
+    w.target=null;
+    delivered(w);
+   }
+  }else{
+   w.state='Ожидает место в монетном дворе';
+
+   if(!current&&clock>=w.retry)
+    w.deliveryTarget=setRoute(w,mints);
+  }
+
+  return;
+ }
+
+ if(!mints.length){
+  home(w,'Нет монетного двора');
+  return;
+ }
+
+ if(!warehouses.length){
+  home(w,'Нет ресурсного склада');
+  return;
+ }
+
+ if(!w.reservedIron&&resources.iron<50){
+  w.progress=0;
+  home(w,'Недостаточно железа');
+  return;
+ }
+
+ let warehouse=goTo(w,warehouses);
+
+ if(!warehouse){
+  w.state='Идёт к ресурсному складу';
+  return;
+ }
+
+ if(!w.reservedIron){
+  if(!pay({iron:50})){
+   home(w,'Недостаточно железа');
+   return;
+  }
+
+  w.reservedIron=50;
+  w.progress=0;
+ }
+
+ w.state='Сбор 50 железа';
+ w.progress+=dt;
+
+ if(w.progress>=50){
+  w.progress=0;
+  w.reservedIron=0;
+  w.carry='iron';
+  w.target=null;
+  w.deliveryTarget=null;
+  w.state='Доставка 50 железа';
+ }
+}
+
+// КАЗНАЧЕЙ
+
+function treasurer(w,dt){
+ if(w.path.length){
+  move(w,dt);
+  return;
+ }
+
+ if(w.carry==='coins'){
+  w.state='Доставка 100 монет';
+
+  let h=goTo(w,[headquarters],'deliveryTarget');
+
+  if(h){
+   addResource('coins',100);
+   w.carry=null;
+   w.deliveryTarget=null;
+   w.target=null;
+   delivered(w);
+  }
+  return;
+ }
+
+ if(!settleSalary(w))return;
+
+ let ready=ofType('mint').filter(m=>m.ready>=100);
+
+ if(!ready.length){
+  home(w,'Ожидает готовые монеты');
+  return;
+ }
+
+ w.state='Идёт за монетами';
+
+ let m=goTo(w,ready);
+
+ if(m&&m.ready>=100){
+  m.ready-=100;
+  w.carry='coins';
+  w.target=null;
+  w.deliveryTarget=null;
+  w.state='Доставка 100 монет';
+ }
+}
+
+// ПРОДАЖА ЗДАНИЙ
+
+function saleAllowed(b){
+ if(!b||!buildings.includes(b))return false;
+ if(!B[b.type].cost)return false;
+
+ if(b.type==='mint'&&
+    (b.batches.length>0||b.ready>0))
+  return false;
+
+ return true;
+}
+
+function openSale(b){
+ if(!saleAllowed(b))
+  return notify('Сейчас это здание продать нельзя');
+
+ saleTarget=b;
+
+ let text='<b>'+B[b.type].icon+' '+B[b.type].name+
+ '</b><br>Возврат 100% стоимости:<br>'+
+ costText(B[b.type].cost);
+
+ if(b.type==='laborcamp'){
+  text+='<br>Работники отправятся в штаб: '+
+   campCount(b);
+ }
+
+ $('saleInfo').innerHTML=text;
+ $('modal').hidden=false;
+}
+
+function closeSale(){
+ saleTarget=null;
+ $('modal').hidden=true;
+}
+
+function displaceWorker(w){
+ w.home=headquarters;
+ w.displaced=true;
+ w.relocating=false;
+
+ w.target=null;
+ w.deliveryTarget=null;
+ w.retry=0;
+ w.chop=0;
+
+ releaseMine(w);
+ stopAfterStep(w);
+
+ // Возвращаем зарезервированное железо,
+ // если сбор ещё не был завершён.
+
+ if(w.reservedIron){
+  addResource('iron',w.reservedIron);
+  w.reservedIron=0;
+ }
+
+ w.progress=0;
+
+ w.state=w.carry
+  ?'Завершает доставку'
+  :'Возвращается в штаб';
+}
+
+function sellBuilding(b){
+ if(!saleAllowed(b)){
+  closeSale();
+  return notify('Продажа недоступна');
+ }
+
+ if(b.type==='laborcamp'){
+  for(let w of workers)
+   if(w.home===b)
+    displaceWorker(w);
+ }
+
+ buildings=buildings.filter(v=>v!==b);
+
+ // Полный возврат стоимости строительства.
+
+ for(const k in B[b.type].cost)
+  resources[k]+=B[b.type].cost[k];
+
+ for(let w of workers){
+  if(w.target===b){
+   w.target=null;
+   stopAfterStep(w);
+  }
+
+  if(w.deliveryTarget===b){
+   w.deliveryTarget=null;
+   stopAfterStep(w);
+  }
+
+  w.retry=0;
+ }
+
+ if(selected===b)
+  selected=null;
+
+ hud();
+ closeSale();
+ renderPanel();
+
+ notify(B[b.type].name+' продано. Возврат 100%');
+}
+
+$('confirmSale').onclick=()=>{
+ if(saleTarget)sellBuilding(saleTarget);
+};
+
+$('cancelSale').onclick=closeSale;
+
+// ПЕРЕСЕЛЕНИЕ И ОТДЫХ В ШТАБЕ
+
+function deliveryBuildings(w){
+ switch(w.role){
+  case 'lumberjack':
+   return ofType('lumbermill');
+  case 'hunter':
+   return ofType('foodplant');
+  case 'mason':
+  case 'miner':
+   return ofType('warehouse');
+  case 'minter':
+   return ofType('mint').filter(
+    m=>m.batches.length<MINT_CAPACITY
+   );
+ }
+ return [];
+}
+
+function finishDisplacedDelivery(w,dt){
+ if(!w.carry)return false;
+
+ let destinations=deliveryBuildings(w);
+
+ if(!destinations.length)return false;
+
+ if(w.path.length){
+  move(w,dt);
   return true;
+ }
 
+ let r=route(w,destinations);
+
+ if(!r)return false;
+
+ w.state='Завершает доставку';
+
+ if(r.path.length){
+  w.path=r.path;
+  w.deliveryTarget=r.target;
+  return true;
+ }
+
+ let cargo=w.carry;
+
+ if(w.role==='lumberjack'){
+  addResource('wood',30);
+ }else if(w.role==='hunter'){
+  addResource('food',A[cargo].food);
+ }else if(w.role==='mason'||w.role==='miner'){
+  addResource(R[w.role].resource,R[w.role].amount);
+ }else if(w.role==='minter'){
+  if(r.target.batches.length>=MINT_CAPACITY)
+   return false;
+
+  r.target.batches.push({remaining:MINT_TIME});
+ }
+
+ w.carry=null;
+ w.deliveryTarget=null;
+
+ if(w.role==='hunter')
+  hunterSalary(w,cargo);
+ else
+  delivered(w);
+
+ return true;
 }
 
-// ========================================
-// ЗАРПЛАТА
-// ========================================
+function displacedTick(w,dt){
+ if(w.path.length){
+  move(w,dt);
+  return;
+ }
 
-function tryPaySalary(worker) {
+ // Завершаем уже начатую доставку.
+ // Новую добычу не начинаем.
 
-  if (
-    worker.deliveries <
-    DELIVERIES_PER_SALARY
-  ) {
-    return true;
+ if(w.carry&&finishDisplacedDelivery(w,dt))
+  return;
+
+ // Если доставить груз невозможно,
+ // работник сохраняет его при себе.
+
+ if(!adjacent(w,headquarters)){
+  home(w,'Возвращается в штаб');
+  return;
+ }
+
+ w.state='Отдых в штабе';
+
+ if(w.rest>0)
+  w.rest=Math.max(0,w.rest-dt);
+
+ // Ищем свободное место в лагере.
+
+ let available=ofType('laborcamp')
+  .filter(c=>campCount(c)<3);
+
+ if(!available.length)return;
+
+ if(clock<w.retry)return;
+
+ let r=route(w,available);
+
+ if(!r){
+  w.retry=clock+1;
+  return;
+ }
+
+ w.home=r.target;
+ w.displaced=false;
+ w.relocating=true;
+ w.target=null;
+ w.deliveryTarget=null;
+ w.path=r.path;
+ w.retry=0;
+ w.state='Переселяется в лагерь';
+
+ notify(R[w.role].name+' переселяется в лагерь');
+}
+
+function relocationTick(w,dt){
+ if(w.path.length){
+  move(w,dt);
+  return;
+ }
+
+ if(!buildings.includes(w.home)){
+  displaceWorker(w);
+  return;
+ }
+
+ if(!adjacent(w,w.home)){
+  home(w,'Переселяется в лагерь');
+  return;
+ }
+
+ w.relocating=false;
+ w.state='Готов к работе';
+ w.retry=0;
+}
+
+// ИНФОРМАЦИОННЫЕ ПАНЕЛИ
+
+function workerProgress(w){
+ if(w.role==='lumberjack'&&w.chop>0)
+  return [w.chop,CHOP_TIME];
+
+ if((w.role==='mason'||w.role==='miner')&&w.mine)
+  return [w.progress,R[w.role].time];
+
+ if(w.role==='minter'&&w.reservedIron)
+  return [w.progress,50];
+
+ return null;
+}
+
+function addSaleButton(p,b){
+ if(!B[b.type]?.cost)return;
+
+ let button=document.createElement('button');
+
+ button.className='sell';
+ button.textContent='Продать — возврат 100%';
+ button.disabled=!saleAllowed(b);
+ button.onclick=()=>openSale(b);
+
+ p.append(button);
+
+ if(button.disabled){
+  let note=document.createElement('div');
+  note.textContent='Сначала завершите производство и вывоз монет.';
+  p.append(note);
+ }
+}
+
+function renderPanel(){
+ let p=$('panel');
+
+ if(!selected){
+  p.hidden=true;
+  return;
+ }
+
+ p.hidden=false;
+
+ if(selected.role){
+  let w=selected,s=R[w.role];
+
+  let html='<b>'+s.icon+' '+s.name+'</b><br>'+
+   w.state;
+
+  html+='<br>Дом: '+B[w.home.type].name;
+
+  if(w.role==='hunter'){
+   html+='<br>Здоровье: '+w.hp+' HP';
+   html+='<br>🐇 '+w.counts.hare+'/3　🦌 '+
+    w.counts.deer+'/3　🐗 '+w.counts.boar+'/3';
+   html+='<br>Долг: '+w.debt+'🪙';
+   html+='<br>Перезарядка: '+w.shot.toFixed(1)+' сек.';
+  }else{
+   html+='<br>Доставки до оплаты: '+w.deliveries+
+    '/'+s.salaryInterval;
+   html+='<br>Зарплата: '+costText(s.salary);
   }
 
-  if (!payCost(WORKER_SALARY)) {
+  let progress=workerProgress(w);
+
+  if(progress)
+   html+='<br>Работа: '+Math.floor(progress[0])+
+    '/'+progress[1]+' сек.';
+
+  if(w.rest>0)
+   html+='<br>Отдых: '+Math.ceil(w.rest)+' сек.';
+
+  if(w.displaced)
+   html+='<br>Ожидает свободный трудовой лагерь';
+
+  p.innerHTML=html;
+  return;
+ }
+
+ if(!buildings.includes(selected)){
+  selected=null;
+  p.hidden=true;
+  return;
+ }
+
+ if(selected.type==='laborcamp'){
+  let n=campCount(selected);
+
+  p.innerHTML='<b>Трудовой лагерь: '+n+'/3</b><br>';
+
+  for(let role of Object.keys(R)){
+   let s=R[role];
+   if(!s.cost)continue;
+
+   let button=document.createElement('button');
+
+   button.textContent=s.icon+' '+s.name+' '+costText(s.cost);
+   button.disabled=n>=3;
+   button.onclick=()=>hire(role);
+
+   p.append(button,document.createElement('br'));
+  }
+
+  addSaleButton(p,selected);
+  return;
+ }
+
+ if(selected.type==='mine'){
+  let active=workers.filter(w=>w.mine===selected);
+
+  p.innerHTML='<b>⛏️ Шахта</b><br>'+
+   'Занято мест: '+active.length+'/2<br>'+
+   'Запасы: бесконечные';
+
+  for(let w of active)
+   p.innerHTML+='<br>'+R[w.role].name+
+    ': '+Math.floor(w.progress)+'/'+R[w.role].time+' сек.';
+
+  return;
+ }
+
+ if(selected.type==='mint'){
+  let m=selected;
+
+  p.innerHTML='<b>🏭 Монетный двор</b><br>'+
+   'Обработка: '+m.batches.length+'/2 партии<br>'+
+   'Железо в обработке: '+m.batches.length*50+'/100<br>'+
+   'Готовые монеты: '+m.ready+'🪙';
+
+  m.batches.forEach((b,i)=>{
+   p.innerHTML+='<br>Партия '+(i+1)+': '+
+    Math.ceil(b.remaining)+' сек.';
+  });
+
+  addSaleButton(p,m);
+  return;
+ }
+
+ if(selected.type==='warehouse'){
+  p.innerHTML='<b>📦 Ресурсный склад</b><br>'+
+   'Общий запас камня: '+resources.stone+'🪨<br>'+
+   'Общий запас железа: '+resources.iron+'⛓️';
+
+  addSaleButton(p,selected);
+  return;
+ }
+
+ if(selected.type==='headquarters'){
+  let w=workers.find(w=>w.role==='treasurer');
+
+  let waiting=workers.filter(v=>v.displaced);
+  let resting=waiting.filter(v=>v.state==='Отдых в штабе');
+
+  let remaining=Math.max(
+   0,HQ_INCOME_INTERVAL-hqIncomeTimer
+  );
+
+  p.innerHTML='<b>🏛️ Главный штаб</b><br>'+
+   'Размер: 2×2 клетки<br>'+
+   'Монеты: '+resources.coins+'🪙<br>'+
+   '<span style="color:#a6e49a">'+
+   'Пассивный доход: +2🪙 / 5 сек.</span><br>'+
+   'Следующее начисление: '+
+   Math.ceil(remaining)+' сек.<br>'+
+   'Казначей: '+(w?w.state:'Нет')+
+   '<br>Доставки: '+(w?w.deliveries:0)+'/3'+
+   '<hr><b>💤 Отдыхающие: '+resting.length+'</b>'+
+   '<br>Возвращаются в штаб: '+
+   (waiting.length-resting.length);
+
+  for(let role of Object.keys(R)){
+   let n=resting.filter(v=>v.role===role).length;
+
+   if(n)
+    p.innerHTML+='<br>'+R[role].icon+' '+
+     R[role].name+': '+n;
+  }
+
+  if(waiting.length)
+   p.innerHTML+='<br>Постройте трудовой лагерь для возобновления работы.';
+
+  return;
+ }
+
+ p.innerHTML='<b>'+B[selected.type].icon+' '+
+  B[selected.type].name+'</b>';
+
+ if(B[selected.type].cost)
+  p.innerHTML+='<br>Стоимость: '+costText(B[selected.type].cost);
+
+ addSaleButton(p,selected);
+}
+
+// ОТРИСОВКА
+
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ ctx.fillStyle='#151915';
+ ctx.fillRect(0,0,W,H);
+
+ ctx.save();
+ ctx.translate(camera.x,camera.y);
+ ctx.scale(zoom,zoom);
+ ctx.textAlign='center';
+ ctx.textBaseline='middle';
+
+ for(let y=0;y<N;y++)
+  for(let x=0;x<N;x++){
+   ctx.fillStyle=grass(x,y)?
+    ((x+y)%2?'#425232':'#4a5a3a'):
+    ((x+y)%2?'#1b3456':'#1e3a5f');
+
+   ctx.fillRect(x*T,y*T,T,T);
+  }
+
+ function glyph(e,x,y,size,area=T){
+  ctx.font=size+'px sans-serif';
+  ctx.fillStyle='white';
+  ctx.fillText(e,x+area/2,y+area/2);
+ }
+
+ function bar(x,y,f,color='#8bdc8b'){
+  ctx.fillStyle='#222';
+  ctx.fillRect(x+8,y+4,48,5);
+  ctx.fillStyle=color;
+  ctx.fillRect(x+8,y+4,48*Math.max(0,Math.min(1,f)),5);
+ }
+
+ function smallText(text,x,y,color='#fff'){
+  ctx.fillStyle=color;
+  ctx.font='bold 12px sans-serif';
+  ctx.fillText(text,x,y);
+ }
+
+ for(let t of trees){
+  glyph('🌲',t.x*T,t.y*T,40);
+  smallText(t.hp,t.x*T+54,t.y*T+10,'#ffd24a');
+ }
+
+ for(let b of buildings){
+  let s=sizeOf(b)*T,x=b.x*T,y=b.y*T;
+
+  ctx.fillStyle=b.type==='mine'?'#796f60':
+   b.type==='headquarters'?'#a9ad9c':'#888';
+
+  ctx.fillRect(x+4,y+4,s-8,s-8);
+
+  ctx.fillStyle=b.type==='mine'?'#36332f':
+   b.type==='headquarters'?'#555c51':'#555';
+
+  ctx.fillRect(x+8,y+8,s-16,s-16);
+
+  glyph(B[b.type].icon,x,y,
+   b.type==='headquarters'?65:28,s);
+
+  if(b.type==='mine')
+   smallText(mineOccupancy(b)+'/2',x+32,y+53);
+
+  if(b.type==='mint'){
+   smallText(b.batches.length+'/2',x+32,y+53);
+
+   if(b.batches.length)
+    bar(x,y,1-b.batches[0].remaining/MINT_TIME,'#e6c65a');
+
+   if(b.ready)
+    smallText(b.ready+'🪙',x+32,y-7,'#ffdc60');
+  }
+
+  if(b.type==='laborcamp')
+   smallText(campCount(b)+'/3',x+32,y+53);
+
+  if(b.type==='headquarters'){
+   let n=workers.filter(w=>
+    w.displaced&&w.state==='Отдых в штабе'
+   ).length;
+
+   if(n)
+    smallText('💤 '+n,x+64,y+113,'#ffdc60');
+  }
+ }
+
+ for(let a of animals){
+  glyph(A[a.type].icon,a.px,a.py,30);
+  bar(a.px,a.py,a.hp/A[a.type].hp);
+ }
+
+ for(let w of workers){
+  // Отдыхающие находятся в штабе.
+
+  if(w.displaced&&w.state==='Отдых в штабе')
+   continue;
+
+  glyph(R[w.role].icon,w.px,w.py,28);
+
+  let progress=workerProgress(w);
+
+  if(progress)
+   bar(w.px,w.py,progress[0]/progress[1],'#edc45b');
+
+  if(w.carry){
+   glyph(icons[w.carry]||'🥩',w.px,w.py-30,20);
+  }else if(w.debt||w.state==='Нет зарплаты'){
+   glyph('⚠️',w.px,w.py-30,18);
+  }else if(w.rest>0||w.displaced){
+   glyph('💤',w.px,w.py-30,18);
+  }else if(w.state.startsWith('Нет')||
+           w.state.startsWith('Ожид')||
+           w.state.startsWith('Недостаточно')){
+   glyph('⌛',w.px,w.py-30,18);
+  }
+
+  if(w.flash>clock&&w.flashTarget){
+   ctx.strokeStyle='#ffe8a0';
+   ctx.lineWidth=2;
+   ctx.beginPath();
+   ctx.moveTo(w.px+32,w.py+32);
+   ctx.lineTo(w.flashTarget.px+32,w.flashTarget.py+32);
+   ctx.stroke();
+  }
+ }
+
+ if(selected){
+  let s=selected.role?T:sizeOf(selected)*T;
+
+  ctx.strokeStyle='#ffd24a';
+  ctx.lineWidth=3;
+  ctx.strokeRect(
+   (selected.px??selected.x*T)+2,
+   (selected.py??selected.y*T)+2,
+   s-4,s-4
+  );
+ }
+
+ ctx.restore();
+}
+
+// СТРОИТЕЛЬСТВО
+
+function occupied(x,y){
+ return [...workers,...animals].some(w=>{
+  let p=w.path[0];
+
+  return same(w,{x,y})||
+   p&&(same(p,{x,y})||
+   (p.x!==w.x&&p.y!==w.y&&
+   ((x===p.x&&y===w.y)||(x===w.x&&y===p.y))));
+ });
+}
+
+function canBuild(x,y,type){
+ let s=B[type].size||1;
+
+ for(let dy=0;dy<s;dy++)
+  for(let dx=0;dx<s;dx++){
+   let nx=x+dx,ny=y+dy;
+
+   if(!walk(nx,ny)||
+      trees.some(t=>same(t,{x:nx,y:ny}))||
+      occupied(nx,ny))
     return false;
   }
 
-  worker.deliveries = 0;
-
-  if (!buildMode) {
-
-    notify('Зарплата лесника: −50🍖 −5🪙');
-
-  }
-
-  return true;
-
+ return true;
 }
 
-// ========================================
-// ВОЗВРАЩЕНИЕ В ЛАГЕРЬ
-// ========================================
+function makeBuilding(type,x,y){
+ let b={type,x,y};
 
-function returnToCamp(
-  worker,
-  reason,
-  currentTime
-) {
+ if(type==='mint'){
+  b.batches=[];
+  b.ready=0;
+ }
 
-  const changed =
-    worker.waiting !== reason;
-
-  if (changed) {
-
-    worker.waiting = reason;
-    worker.retryAt = 0;
-
-    resetTarget(worker);
-
-    if (reason === 'salary' && !buildMode) {
-
-      notify(
-        'Нет зарплаты. Лесник возвращается в лагерь'
-      );
-
-    }
-
-  }
-
-  if (!worker.home) return changed;
-
-  if (isAdjacent(worker, worker.home)) {
-
-    resetTarget(worker);
-
-    return changed;
-
-  }
-
-  if (worker.path.length > 0) {
-    return changed;
-  }
-
-  if (currentTime < worker.retryAt) {
-    return changed;
-  }
-
-  const route = routeToObject(
-    worker,
-    [worker.home]
-  );
-
-  if (!route) {
-
-    worker.retryAt = currentTime + 1000;
-
-    return changed;
-
-  }
-
-  worker.target = worker.home;
-  worker.path = route.path;
-  worker.retryAt = 0;
-
-  return true;
-
+ buildings.push(b);
+ return b;
 }
 
-// ========================================
-// РАБОЧИЙ ЦИКЛ ЛЕСНИКА
-// ========================================
+function tap(sx,sy){
+ let px=(sx-camera.x)/zoom;
+ let py=(sy-camera.y)/zoom;
+ let x=Math.floor(px/T),y=Math.floor(py/T);
 
-function updateLumberjack(
-  w,
-  dt,
-  currentTime,
-  mills
-) {
+ if(mode){
+  if(!canBuild(x,y,mode))
+   return notify('Клетка занята');
 
-  // Передвижение
+  if(!pay(B[mode].cost))
+   return notify('Недостаточно ресурсов');
 
-  if (w.path.length > 0) {
+  makeBuilding(mode,x,y);
 
-    return moveWorker(w, dt);
+  notify(B[mode].name+' построено');
 
-  }
+  mode=null;
+  buttons();
 
-  // Доставка древесины
+  for(let w of workers)
+   w.retry=0;
 
-  if (w.carryingWood > 0) {
+  return;
+ }
 
-    if (
-      w.target &&
-      mills.includes(w.target) &&
-      isAdjacent(w, w.target)
-    ) {
+ selected=workers.find(w=>
+  !(w.displaced&&w.state==='Отдых в штабе')&&
+  Math.hypot(w.px+32-px,w.py+32-py)<23
+ )||buildings.find(b=>contains(b,x,y))||null;
 
-      resources.wood += WOOD_PER_DELIVERY;
-
-      w.carryingWood = 0;
-      w.deliveries += 1;
-
-      w.retryAt = 0;
-      w.waiting = '';
-
-      resetTarget(w);
-
-      updateResourcesUI();
-
-      if (
-        w.deliveries >=
-        DELIVERIES_PER_SALARY
-      ) {
-
-        if (!tryPaySalary(w)) {
-
-          returnToCamp(
-            w,
-            'salary',
-            currentTime
-          );
-
-        }
-
-      } else if (!buildMode) {
-
-        notify(
-          '🪵 +' + WOOD_PER_DELIVERY +
-          ' древесины'
-        );
-
-      }
-
-      return true;
-
-    }
-
-    if (currentTime < w.retryAt) {
-      return false;
-    }
-
-    const route = routeToObject(w, mills);
-
-    if (!route) {
-
-      w.retryAt = currentTime + 1000;
-
-      return false;
-
-    }
-
-    w.target = route.object;
-    w.path = route.path;
-    w.retryAt = 0;
-
-    return true;
-
-  }
-
-  // Проверка зарплаты
-
-  if (
-    w.deliveries >=
-    DELIVERIES_PER_SALARY
-  ) {
-
-    if (
-      w.waiting === 'salary' &&
-      !isAdjacent(w, w.home)
-    ) {
-
-      return returnToCamp(
-        w,
-        'salary',
-        currentTime
-      );
-
-    }
-
-    if (!tryPaySalary(w)) {
-
-      return returnToCamp(
-        w,
-        'salary',
-        currentTime
-      );
-
-    }
-
-  }
-
-  // Деревья закончились
-
-  if (trees.length === 0) {
-
-    return returnToCamp(
-      w,
-      'trees',
-      currentTime
-    );
-
-  }
-
-  // Нет лесопилки
-
-  if (mills.length === 0) {
-
-    return returnToCamp(
-      w,
-      'mill',
-      currentTime
-    );
-
-  }
-
-  // Возобновление работы
-
-  if (w.waiting) {
-
-    w.waiting = '';
-    w.retryAt = 0;
-
-    resetTarget(w);
-
-  }
-
-  // Поиск дерева
-
-  if (
-    !w.target ||
-    !trees.includes(w.target) ||
-    !isAdjacent(w, w.target)
-  ) {
-
-    resetTarget(w);
-
-    if (currentTime < w.retryAt) {
-      return false;
-    }
-
-    const route = routeToObject(w, trees);
-
-    if (!route) {
-
-      w.retryAt = currentTime + 1000;
-
-      return false;
-
-    }
-
-    w.target = route.object;
-    w.path = route.path;
-    w.retryAt = 0;
-
-    if (w.path.length > 0) {
-      return true;
-    }
-
-  }
-
-  // Рубка дерева — 90 секунд
-
-  w.choppingProgress += dt;
-
-  if (w.choppingProgress >= CHOP_SECONDS) {
-
-    const tree = w.target;
-
-    if (
-      !trees.includes(tree) ||
-      tree.hp <= 0
-    ) {
-
-      resetTarget(w);
-
-      return true;
-
-    }
-
-    tree.hp -= 1;
-
-    if (tree.hp <= 0) {
-
-      trees = trees.filter(
-        t => t !== tree
-      );
-
-    }
-
-    w.carryingWood = 1;
-    w.retryAt = 0;
-
-    resetTarget(w);
-
-  }
-
-  return true;
-
+ renderPanel();
 }
 
-// ========================================
-// ОСНОВНОЙ ИГРОВОЙ ЦИКЛ
-// ========================================
+function buttons(){
+ $('bottom').innerHTML='';
 
-let lastTime = performance.now();
+ for(let k in B){
+  if(!B[k].cost)continue;
 
-function gameLoop(currentTime) {
+  let b=document.createElement('button');
 
-  const dt = Math.max(
-    0,
-    Math.min(
-      (currentTime - lastTime) / 1000,
-      0.25
-    )
-  );
+  b.className=mode===k?'active':'';
+  b.innerHTML=B[k].icon+'<br>'+B[k].name;
 
-  lastTime = currentTime;
+  b.onclick=()=>{
+   mode=mode===k?null:k;
+   selected=null;
 
-  let needRedraw = false;
+   renderPanel();
+   buttons();
 
-  const mills = buildings.filter(
-    b => b.type === 'lumbermill'
-  );
+   if(mode)
+    notify(B[k].name+': '+costText(B[k].cost));
+  };
 
-  for (const w of workers) {
-
-    if (w.role !== 'lumberjack') {
-      continue;
-    }
-
-    if (
-      updateLumberjack(
-        w,
-        dt,
-        currentTime,
-        mills
-      )
-    ) {
-      needRedraw = true;
-    }
-
-  }
-
-  if (needRedraw) {
-    draw();
-  }
-
-  requestAnimationFrame(gameLoop);
-
+  $('bottom').append(b);
+ }
 }
 
-// ========================================
-// ЗАПУСК ИГРЫ
-// ========================================
+// КАМЕРА
 
-initMap();
-initTrees();
-updateResourcesUI();
+let drag=null;
+
+canvas.onpointerdown=e=>{
+ canvas.setPointerCapture(e.pointerId);
+
+ drag={
+  x:e.clientX,y:e.clientY,
+  sx:e.clientX,sy:e.clientY,
+  moved:false
+ };
+};
+
+canvas.onpointermove=e=>{
+ if(!drag)return;
+
+ if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5)
+  drag.moved=true;
+
+ if(drag.moved){
+  camera.x+=e.clientX-drag.x;
+  camera.y+=e.clientY-drag.y;
+ }
+
+ drag.x=e.clientX;
+ drag.y=e.clientY;
+};
+
+canvas.onpointerup=e=>{
+ if(drag&&!drag.moved)
+  tap(e.clientX,e.clientY);
+
+ drag=null;
+};
+
+canvas.onpointercancel=()=>drag=null;
+
+function changeZoom(d){
+ let old=zoom;
+
+ zoom=Math.max(.5,Math.min(2,zoom+d));
+
+ camera.x=W/2-(W/2-camera.x)*zoom/old;
+ camera.y=H/2-(H/2-camera.y)*zoom/old;
+}
+
+$('plus').onclick=()=>changeZoom(.1);
+$('minus').onclick=()=>changeZoom(-.1);
+
+function resize(){
+ W=innerWidth;
+ H=innerHeight;
+ dpr=devicePixelRatio||1;
+
+ canvas.width=W*dpr;
+ canvas.height=H*dpr;
+}
+
+window.addEventListener('resize',resize);
+
+// СОЗДАНИЕ МИРА
+
+function createWorld(){
+ headquarters=makeBuilding(
+  'headquarters',N/2-1,N/2-1
+ );
+
+ let spawn=perimeter(headquarters)[0];
+
+ createWorker('treasurer',headquarters,spawn);
+
+ for(let i=0;i<2;i++){
+  let cells=[];
+
+  for(let y=2;y<N-2;y++)
+   for(let x=2;x<N-2;x++){
+    if(!walk(x,y)||occupied(x,y))continue;
+
+    if(Math.hypot(x-9.5,y-9.5)<3)continue;
+
+    if(ofType('mine').some(m=>
+     Math.hypot(m.x-x,m.y-y)<4
+    ))continue;
+
+    cells.push({x,y});
+   }
+
+  if(cells.length){
+   let p=cells[Math.floor(Math.random()*cells.length)];
+   makeBuilding('mine',p.x,p.y);
+  }
+ }
+
+ for(let y=1;y<N-1;y++)
+  for(let x=1;x<N-1;x++)
+   if(walk(x,y)&&!occupied(x,y)&&Math.random()<.12)
+    trees.push({x,y,hp:3});
+
+ for(let type in A)
+  for(let i=0;i<A[type].count;i++)
+   spawnAnimal(type);
+}
+
+// ЗАПУСК
+
+createWorld();
+hud();
+buttons();
 resize();
 
-requestAnimationFrame(gameLoop);
+camera.x=W/2-N*T/2;
+camera.y=H/2-N*T/2;
 
+draw();
+notify('World of War 0.3.3');
+
+let last=performance.now(),panelAt=0;
+
+function loop(now){
+ let dt=Math.max(0,Math.min(.25,(now-last)/1000));
+
+ last=now;
+ clock+=dt;
+
+ headquartersTick(dt);
+
+ for(let a of animals)
+  animalTick(a,dt);
+
+ respawnTick();
+
+ for(let m of ofType('mint'))
+  mintTick(m,dt);
+
+ for(let w of workers){
+
+  if(w.displaced){
+   displacedTick(w,dt);
+   continue;
+  }
+
+  if(w.relocating){
+   relocationTick(w,dt);
+   continue;
+  }
+
+  switch(w.role){
+   case 'lumberjack':
+    lumber(w,dt);
+    break;
+
+   case 'hunter':
+    hunter(w,dt);
+    break;
+
+   case 'mason':
+   case 'miner':
+    mining(w,dt);
+    break;
+
+   case 'minter':
+    minter(w,dt);
+    break;
+
+   case 'treasurer':
+    treasurer(w,dt);
+    break;
+  }
+ }
+
+ if(selected&&clock>=panelAt){
+  renderPanel();
+  panelAt=clock+.3;
+ }
+
+ if(clock>noticeUntil&&!mode)
+  $('status').hidden=true;
+
+ draw();
+ requestAnimationFrame(loop);
+}
+
+requestAnimationFrame(loop);
 </script>
 </body>
 </html>
