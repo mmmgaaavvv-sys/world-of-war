@@ -2,33 +2,37 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>World of War - Шаг 3.2: Ресурсы</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>World of War - Шаг 5: Лимит рабочих</title>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
-  body { background: #111; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; user-select: none; }
-  
-  #gameCanvas { display: block; width: 100vw; height: 100vh; }
-  
-  /* Верхняя панель ресурсов */
+  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overscroll-behavior: none; }
+  body { background: #111; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+  #gameCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+
   #ui-top {
-    position: absolute; top: 0; left: 0; width: 100%; height: 40px;
+    position: absolute; top: 0; left: 0; width: 100%;
+    height: calc(40px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 10px 0 10px;
     background: rgba(20, 25, 20, 0.9); border-bottom: 2px solid #4a5a4a;
-    display: flex; align-items: center; padding: 0 10px; z-index: 10;
-    font-weight: bold; font-size: 12px; gap: 10px; /* Уменьшили шрифт и отступы, чтобы влезло всё */
-    overflow-x: auto;
-    white-space: nowrap;
+    display: flex; align-items: center; z-index: 10;
+    font-weight: bold; font-size: 12px; gap: 10px;
+    overflow-x: auto; white-space: nowrap; touch-action: pan-x;
+  }
+  #ui-top > span { flex: 0 0 auto; }
+
+  #ui-bottom {
+    position: absolute; bottom: 0; left: 0; width: 100%;
+    height: calc(80px + env(safe-area-inset-bottom, 0px));
+    padding: 0 10px env(safe-area-inset-bottom, 0px) 10px;
+    background: rgba(20, 25, 20, 0.95); border-top: 2px solid #4a5a4a;
+    display: flex; align-items: center; z-index: 10;
+    overflow-x: auto; touch-action: pan-x;
   }
 
-  /* Нижняя панель строительства */
-  #ui-bottom {
-    position: absolute; bottom: 0; left: 0; width: 100%; height: 80px;
-    background: rgba(20, 25, 20, 0.95); border-top: 2px solid #4a5a4a;
-    display: flex; align-items: center; padding: 0 10px; z-index: 10;
-    overflow-x: auto;
-  }
-  
   .build-btn {
+    flex: 0 0 auto;
     background: #2a332a; border: 2px solid #5a6a5a; border-radius: 8px;
     color: #a0b0a0; width: 65px; height: 65px; margin-right: 10px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -38,11 +42,43 @@
   .build-btn.active { background: #4a6a4a; border-color: #8bdc8b; color: #fff; }
   .build-icon { font-size: 22px; margin-bottom: 4px; }
 
+  #zoom-controls {
+    position: absolute; right: 20px;
+    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; gap: 12px; z-index: 10;
+  }
+  #zoom-controls button {
+    width: 54px; height: 54px; border-radius: 12px;
+    background: linear-gradient(145deg, #2a332a, #1a211a);
+    border: 2px solid #5c7a5c; color: #8bdc8b;
+    font-size: 28px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+    transition: all 0.1s ease;
+  }
+  #zoom-controls button:active {
+    background: #3a4a3a; border-color: #8bdc8b; transform: scale(0.92);
+  }
+
   #status-text {
-    position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
+    position: absolute; left: 50%; transform: translateX(-50%);
+    top: calc(50px + env(safe-area-inset-top, 0px));
     background: rgba(0,0,0,0.8); padding: 6px 16px; border-radius: 15px;
     font-size: 12px; pointer-events: none; transition: opacity 0.3s; border: 1px solid #5a6a5a;
+    z-index: 10;
   }
+
+  #hire-panel {
+    position: absolute; left: 10px; display: none; z-index: 10;
+    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+  }
+  #btn-hire {
+    padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: bold;
+    background: linear-gradient(145deg, #2a332a, #1a211a);
+    border: 2px solid #8bdc8b; color: #fff; cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+  }
+  #btn-hire:active { background: #3a4a3a; transform: scale(0.96); }
 </style>
 </head>
 <body>
@@ -50,7 +86,7 @@
 <div id="ui-top">
   <span>🪵 <span id="res-wood">500</span></span>
   <span>🍖 <span id="res-food">500</span></span>
-  <span>🪙 <span id="res-gold">500</span></span>
+  <span>🪙 <span id="res-gold">100</span></span>
   <span>🪨 <span id="res-stone">500</span></span>
   <span>⛓️ <span id="res-iron">500</span></span>
 </div>
@@ -60,10 +96,27 @@
 <canvas id="gameCanvas"></canvas>
 
 <div id="ui-bottom">
-  <div class="build-btn" id="btn-blockpost">
-    <div class="build-icon">🛡️</div>
-    Блокпост
+  <div class="build-btn" id="btn-barracks">
+    <div class="build-icon">🪖</div>
+    Казарма
   </div>
+  <div class="build-btn" id="btn-lumbermill">
+    <div class="build-icon">🪓</div>
+    Лесопилка
+  </div>
+  <div class="build-btn" id="btn-laborcamp">
+    <div class="build-icon">⛺</div>
+    Трудовой лагерь
+  </div>
+</div>
+
+<div id="hire-panel">
+  <button id="btn-hire">👷 Нанять работника</button>
+</div>
+
+<div id="zoom-controls">
+  <button id="zoom-in">+</button>
+  <button id="zoom-out">−</button>
 </div>
 
 <script>
@@ -71,27 +124,81 @@ const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 let W, H;
-const TILE_SIZE = 45; 
-const MAP_WIDTH = 30;  
-const MAP_HEIGHT = 30;
+let dpr = 1;
+const TILE_SIZE = 64;
+const MAP_WIDTH = 20;
+const MAP_HEIGHT = 20;
+const ZOOM_MIN = 0.5;
+const ZOOM_MAX = 2.0;
 
 let camera = { x: 0, y: 0 };
+let zoom = 1.0;
 let mapData = [];
-let buildings = []; 
+let buildings = [];
+let trees = [];
+const TREE_LOGS = 5;
+const TREE_DENSITY = 0.12;
+let workers = []; 
+let selectedBuilding = null;
 
-// Ресурсы
-let resources = { wood: 500, food: 500, gold: 500, stone: 500, iron: 500 };
+// Экономика
+let resources = { wood: 500, food: 500, gold: 100, stone: 500, iron: 500 };
 
-let buildMode = null; 
-const btnBlockpost = document.getElementById('btn-blockpost');
+// Лимит рабочих
+const MAX_WORKERS_PER_CAMP = 3;
+const WORKER_COST = { food: 50, gold: 5 };
+
+const BUILDINGS = {
+  barracks:   { name: 'Казарма',   acc: 'Казарму',   built: 'Казарма построена!',   icon: '🪖',
+                cost: { wood: 200, stone: 100, iron: 50, gold: 30 } },
+  lumbermill: { name: 'Лесопилка', acc: 'Лесопилку', built: 'Лесопилка построена!', icon: '🪓',
+                cost: { wood: 200, stone: 150, iron: 100, gold: 70 } },
+  laborcamp:  { name: 'Трудовой лагерь', acc: 'Трудовой лагерь', built: 'Трудовой лагерь построен!', icon: '⛺',
+                cost: { wood: 100, stone: 100, gold: 30 } }
+};
+const RES_ICONS = { wood: '🪵', food: '🍖', gold: '🪙', stone: '🪨', iron: '⛓️' };
+
+function costTextOf(cost) {
+  return Object.keys(cost).map(k => cost[k] + RES_ICONS[k]).join(' ');
+}
+function costText(type) {
+  return costTextOf(BUILDINGS[type].cost);
+}
+const RES_NAMES = { wood: 'дерева', food: 'еды', gold: 'золота', stone: 'камня', iron: 'железа' };
+
+function getMissingForCost(cost) {
+  const missing = [];
+  for (const key in cost) {
+    if (resources[key] < cost[key]) missing.push(RES_NAMES[key]);
+  }
+  return missing;
+}
+function getMissingResources(type) {
+  return getMissingForCost(BUILDINGS[type].cost);
+}
+
+let buildMode = null;
+const buildButtons = {};
+for (const type in BUILDINGS) buildButtons[type] = document.getElementById('btn-' + type);
 const statusText = document.getElementById('status-text');
 
+function updateResourcesUI() {
+  for (const key in resources) {
+    const el = document.getElementById('res-' + key);
+    if (el) el.innerText = resources[key];
+  }
+}
+
 function resize() {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
+  dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
   draw();
 }
 window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 100));
 
 function initMap() {
   for (let y = 0; y < MAP_HEIGHT; y++) {
@@ -107,14 +214,25 @@ function initMap() {
   }
 }
 
+function initTrees() {
+  for (let y = 0; y < MAP_HEIGHT; y++) {
+    for (let x = 0; x < MAP_WIDTH; x++) {
+      if (mapData[y][x] === 'grass' && Math.random() < TREE_DENSITY) {
+        trees.push({ x: x, y: y, logs: TREE_LOGS });
+      }
+    }
+  }
+}
+
 function draw() {
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#1a1a1a';
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
   ctx.translate(camera.x, camera.y);
+  ctx.scale(zoom, zoom);
 
-  // Рисуем карту
   for (let y = 0; y < MAP_HEIGHT; y++) {
     for (let x = 0; x < MAP_WIDTH; x++) {
       const tile = mapData[y][x];
@@ -122,7 +240,7 @@ function draw() {
       const py = y * TILE_SIZE;
 
       if (tile === 'grass') {
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#4a5a3a' : '#425232'; 
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#4a5a3a' : '#425232';
       } else {
         ctx.fillStyle = (x + y) % 2 === 0 ? '#1e3a5f' : '#1b3456';
       }
@@ -130,40 +248,149 @@ function draw() {
     }
   }
 
-  // Рисуем здания
+  ctx.font = '40px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff';
+  for (let t of trees) {
+    ctx.fillText('🌲', t.x * TILE_SIZE + TILE_SIZE / 2, t.y * TILE_SIZE + TILE_SIZE / 2);
+  }
+
   for (let b of buildings) {
     const px = b.x * TILE_SIZE;
     const py = b.y * TILE_SIZE;
-    
+
     ctx.fillStyle = '#888';
-    ctx.fillRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
-    
+    ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+
     ctx.fillStyle = '#555';
-    ctx.fillRect(px + 6, py + 6, TILE_SIZE - 12, TILE_SIZE - 12);
-    
+    ctx.fillRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16);
+
     ctx.fillStyle = '#fff';
-    ctx.font = `16px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('🛡️', px + TILE_SIZE/2, py + TILE_SIZE/2);
+    ctx.font = '20px sans-serif';
+    ctx.fillText(BUILDINGS[b.type].icon, px + TILE_SIZE / 2, py + TILE_SIZE / 2);
+  }
+
+  if (selectedBuilding) {
+    ctx.strokeStyle = '#ffd24a';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(selectedBuilding.x * TILE_SIZE + 2, selectedBuilding.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+  }
+
+  ctx.font = '28px sans-serif';
+  ctx.fillStyle = '#fff';
+  for (let w of workers) {
+    ctx.fillText('👷', w.x * TILE_SIZE + TILE_SIZE / 2, w.y * TILE_SIZE + TILE_SIZE / 2);
   }
 
   ctx.restore();
 }
 
-btnBlockpost.addEventListener('click', () => {
-  if (buildMode === 'blockpost') {
-    buildMode = null;
-    btnBlockpost.classList.remove('active');
+function clearBuildMode() {
+  if (buildMode) buildButtons[buildMode].classList.remove('active');
+  buildMode = null;
+}
+
+function selectBuilding(type) {
+  if (buildMode === type) {
+    clearBuildMode();
     statusText.innerText = 'Режим строительства отменен';
     setTimeout(() => statusText.style.opacity = 0, 2000);
-  } else {
-    buildMode = 'blockpost';
-    btnBlockpost.classList.add('active');
-    statusText.innerText = 'Нажмите на карту, чтобы поставить Блокпост';
-    statusText.style.opacity = 1;
+    return;
   }
+
+  const missing = getMissingResources(type);
+  if (missing.length > 0) {
+    statusText.innerText = 'Не хватает: ' + missing.join(', ');
+    statusText.style.opacity = 1;
+    setTimeout(() => statusText.style.opacity = 0, 2000);
+    return;
+  }
+
+  deselectBuilding();
+  clearBuildMode();
+  buildMode = type;
+  buildButtons[type].classList.add('active');
+  statusText.innerText = `Нажмите на карту, чтобы поставить ${BUILDINGS[type].acc} (${costText(type)})`;
+  statusText.style.opacity = 1;
+}
+
+for (const type in buildButtons) {
+  buildButtons[type].addEventListener('click', () => selectBuilding(type));
+}
+
+const hirePanel = document.getElementById('hire-panel');
+const btnHire = document.getElementById('btn-hire');
+btnHire.innerText = `👷 Нанять работника (${costTextOf(WORKER_COST)})`;
+
+function deselectBuilding() {
+  selectedBuilding = null;
+  hirePanel.style.display = 'none';
+}
+
+function handleMapTap(e) {
+  const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+  const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+  const t = screenToTile(clientX, clientY);
+  const b = buildings.find(b => b.x === t.x && b.y === t.y);
+
+  if (b && b.type === 'laborcamp') {
+    selectedBuilding = b;
+    hirePanel.style.display = 'block';
+  } else {
+    deselectBuilding();
+  }
+  draw();
+}
+
+function findSpawnTile(b) {
+  const offsets = [[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+  for (const [dx, dy] of offsets) {
+    const x = b.x + dx, y = b.y + dy;
+    if (x < 0 || x >= MAP_WIDTH || y < 0 || y >= MAP_HEIGHT) continue;
+    if (mapData[y][x] !== 'grass') continue;
+    if (trees.some(t => t.x === x && t.y === y)) continue;
+    if (buildings.some(o => o.x === x && o.y === y)) continue;
+    return { x, y };
+  }
+  return { x: b.x, y: b.y };
+}
+
+btnHire.addEventListener('click', () => {
+  if (!selectedBuilding) return;
+
+  // ПРОВЕРКА ЛИМИТА РАБОЧИХ
+  if (workers.length >= MAX_WORKERS_PER_CAMP) {
+    statusText.innerText = `Лимит рабочих с одного лагеря (${MAX_WORKERS_PER_CAMP})!`;
+    statusText.style.opacity = 1;
+    setTimeout(() => statusText.style.opacity = 0, 2000);
+    return;
+  }
+
+  const missing = getMissingForCost(WORKER_COST);
+  if (missing.length > 0) {
+    statusText.innerText = 'Не хватает: ' + missing.join(', ');
+  } else {
+    for (const key in WORKER_COST) resources[key] -= WORKER_COST[key];
+    updateResourcesUI();
+    const p = findSpawnTile(selectedBuilding);
+    workers.push({ x: p.x, y: p.y });
+    statusText.innerText = 'Работник нанят!';
+    draw();
+  }
+  statusText.style.opacity = 1;
+  setTimeout(() => statusText.style.opacity = 0, 2000);
 });
+
+function screenToTile(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const sx = clientX - rect.left;
+  const sy = clientY - rect.top;
+  return {
+    x: Math.floor((sx - camera.x) / (TILE_SIZE * zoom)),
+    y: Math.floor((sy - camera.y) / (TILE_SIZE * zoom))
+  };
+}
 
 let isDragging = false;
 let hasMoved = false;
@@ -183,7 +410,7 @@ function handleMove(e) {
   if (!isDragging) return;
   const clientX = e.touches ? e.touches[0].clientX : e.clientX;
   const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-  
+
   if (Math.abs(clientX - touchStart.x) > 5 || Math.abs(clientY - touchStart.y) > 5) {
     hasMoved = true;
   }
@@ -200,26 +427,45 @@ function handleEnd(e) {
   if (!isDragging) return;
   isDragging = false;
 
-  if (!hasMoved && buildMode) {
-    const rawX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-    const rawY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
-    
-    const rect = canvas.getBoundingClientRect();
-    const canvasX = rawX - rect.left;
-    const canvasY = rawY - rect.top;
+  if (!hasMoved && !buildMode) {
+    handleMapTap(e);
+  }
 
-    const mapX = Math.floor((canvasX - camera.x) / TILE_SIZE);
-    const mapY = Math.floor((canvasY - camera.y) / TILE_SIZE);
+  if (!hasMoved && buildMode) {
+    const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+    const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+
+    const t = screenToTile(clientX, clientY);
+    const mapX = t.x;
+    const mapY = t.y;
 
     if (mapX >= 0 && mapX < MAP_WIDTH && mapY >= 0 && mapY < MAP_HEIGHT) {
       if (mapData[mapY][mapX] !== 'water') {
-        if (!buildings.some(b => b.x === mapX && b.y === mapY)) {
-          buildings.push({ x: mapX, y: mapY, type: 'blockpost' });
+        if (trees.some(t => t.x === mapX && t.y === mapY)) {
+          statusText.innerText = 'Здесь растёт дерево';
+          statusText.style.opacity = 1;
+          setTimeout(() => statusText.style.opacity = 0, 2000);
+        } else if (!buildings.some(b => b.x === mapX && b.y === mapY)) {
+          const missing = getMissingResources(buildMode);
+          if (missing.length > 0) {
+            clearBuildMode();
+            statusText.innerText = 'Не хватает: ' + missing.join(', ');
+            statusText.style.opacity = 1;
+            setTimeout(() => statusText.style.opacity = 0, 2000);
+            return;
+          }
+
+          const cost = BUILDINGS[buildMode].cost;
+          for (const key in cost) resources[key] -= cost[key];
+          updateResourcesUI();
+
+          const builtType = buildMode;
+          buildings.push({ x: mapX, y: mapY, type: builtType });
           draw();
-          
-          buildMode = null;
-          btnBlockpost.classList.remove('active');
-          statusText.innerText = 'Блокпост построен!';
+
+          clearBuildMode();
+          statusText.innerText = BUILDINGS[builtType].built;
+          statusText.style.opacity = 1;
           setTimeout(() => statusText.style.opacity = 0, 2000);
         }
       }
@@ -231,12 +477,48 @@ canvas.addEventListener('mousedown', handleStart);
 window.addEventListener('mousemove', handleMove);
 window.addEventListener('mouseup', handleEnd);
 
-canvas.addEventListener('touchstart', handleStart, {passive: false});
-canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleMove(e); }, {passive: false});
-canvas.addEventListener('touchend', handleEnd);
+canvas.addEventListener('touchstart', handleStart, { passive: false });
+canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleMove(e); }, { passive: false });
+canvas.addEventListener('touchend', (e) => { e.preventDefault(); handleEnd(e); }, { passive: false });
+canvas.addEventListener('touchcancel', () => { isDragging = false; });
 
-// Запуск
+['gesturestart', 'gesturechange', 'gestureend'].forEach(name => {
+  document.addEventListener(name, (e) => e.preventDefault());
+});
+
+const zoomInBtn = document.getElementById('zoom-in');
+const zoomOutBtn = document.getElementById('zoom-out');
+
+function changeZoom(step) {
+  const oldZoom = zoom;
+  zoom = Math.round(Math.max(ZOOM_MIN, Math.min(zoom + step, ZOOM_MAX)) * 10) / 10;
+
+  const cx = W / 2;
+  const cy = H / 2;
+  camera.x = cx - (cx - camera.x) * (zoom / oldZoom);
+  camera.y = cy - (cy - camera.y) * (zoom / oldZoom);
+  draw();
+}
+
+zoomInBtn.addEventListener('click', () => changeZoom(0.1));
+zoomOutBtn.addEventListener('click', () => changeZoom(-0.1));
+
+function updateEconomy() {
+  let changed = false;
+  for (const b of buildings) {
+    const income = BUILDINGS[b.type].income;
+    if (!income) continue;
+    for (const key in income) resources[key] += income[key];
+    changed = true;
+  }
+  if (changed) updateResourcesUI();
+}
+
+setInterval(updateEconomy, 1000);
+
 initMap();
+initTrees();
+updateResourcesUI();
 resize();
 </script>
 </body>
