@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>World of War - Шаг 1: Карта</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
+  body { background: #111; overflow: hidden; font-family: sans-serif; color: #fff; }
+  
+  /* Холст для игры */
+  #gameCanvas { display: block; width: 100vw; height: 100vh; }
+  
+  /* Подсказка на экране */
+  #hint {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7); padding: 8px 16px; border-radius: 20px;
+    font-size: 14px; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="hint">Зажмите и тяните, чтобы двигать карту</div>
+<canvas id="gameCanvas"></canvas>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+let W, H;
+const TILE_SIZE = 64; // Размер одной клетки (квадрата)
+const MAP_WIDTH = 20;  
+const MAP_HEIGHT = 20;
+
+// Камера (смещение по X и Y)
+let camera = { x: 0, y: 0 };
+let mapData = [];
+
+// Функция для изменения размера экрана
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+  draw();
+}
+window.addEventListener('resize', resize);
+
+// Функция создания карты
+function initMap() {
+  for (let y = 0; y < MAP_HEIGHT; y++) {
+    let row = [];
+    for (let x = 0; x < MAP_WIDTH; x++) {
+      // По краям вода, в центре трава
+      if (x === 0 || x === MAP_WIDTH - 1 || y === 0 || y === MAP_HEIGHT - 1) {
+        row.push('water');
+      } else {
+        row.push('grass');
+      }
+    }
+    mapData.push(row);
+  }
+}
+
+// Функция отрисовки (вызывается постоянно)
+function draw() {
+  // Очищаем экран (черный фон)
+  ctx.fillStyle = '#1a1a1a';
+  ctx.fillRect(0, 0, W, H);
+
+  // Сохраняем состояние и применяем сдвиг камеры
+  ctx.save();
+  ctx.translate(camera.x, camera.y);
+
+  // Рисуем карту
+  for (let y = 0; y < MAP_HEIGHT; y++) {
+    for (let x = 0; x < MAP_WIDTH; x++) {
+      const tile = mapData[y][x];
+      const px = x * TILE_SIZE;
+      const py = y * TILE_SIZE;
+
+      // Выбираем цвет для клетки
+      if (tile === 'grass') {
+        // Шахматный эффект для травы (чтобы видеть сетку)
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#4a5a3a' : '#425232'; 
+      } else {
+        // Вода
+        ctx.fillStyle = (x + y) % 2 === 0 ? '#1e3a5f' : '#1b3456';
+      }
+      
+      // Рисуем квадрат
+      ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+    }
+  }
+
+  ctx.restore();
+}
+
+// ---- Управление камерой ----
+let isDragging = false;
+let lastTouch = { x: 0, y: 0 };
+
+// Мышь для компьютера
+canvas.addEventListener('mousedown', (e) => {
+  isDragging = true;
+  lastTouch = { x: e.clientX, y: e.clientY };
+});
+window.addEventListener('mousemove', (e) => {
+  if (isDragging) {
+    camera.x += e.clientX - lastTouch.x;
+    camera.y += e.clientY - lastTouch.y;
+    lastTouch = { x: e.clientX, y: e.clientY };
+    draw();
+  }
+});
+window.addEventListener('mouseup', () => isDragging = false);
+
+// Тач для телефона
+canvas.addEventListener('touchstart', (e) => {
+  isDragging = true;
+  lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+}, {passive: false});
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault(); // Отключаем прокрутку страницы
+  if (isDragging) {
+    camera.x += e.touches[0].clientX - lastTouch.x;
+    camera.y += e.touches[0].clientY - lastTouch.y;
+    lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    draw();
+  }
+}, {passive: false});
+
+canvas.addEventListener('touchend', () => isDragging = false);
+
+// Запуск
+initMap();
+resize();
+</script>
+</body>
+</html>
