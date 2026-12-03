@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>World of War - Шаг 6: Движение рабочих</title>
+<title>World of War - Шаг 7: Лесник рубит</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overscroll-behavior: none; }
@@ -111,7 +111,7 @@
 </div>
 
 <div id="hire-panel">
-  <button id="btn-hire">👷 Нанять работника</button>
+  <button id="btn-hire">👷 Нанять лесника</button>
 </div>
 
 <div id="zoom-controls">
@@ -136,7 +136,6 @@ let zoom = 1.0;
 let mapData = [];
 let buildings = [];
 let trees = [];
-const TREE_LOGS = 5;
 const TREE_DENSITY = 0.12;
 let workers = []; 
 let selectedBuilding = null;
@@ -218,7 +217,8 @@ function initTrees() {
   for (let y = 0; y < MAP_HEIGHT; y++) {
     for (let x = 0; x < MAP_WIDTH; x++) {
       if (mapData[y][x] === 'grass' && Math.random() < TREE_DENSITY) {
-        trees.push({ x: x, y: y, logs: TREE_LOGS });
+        // У каждого дерева есть прочность (3 удара)
+        trees.push({ x: x, y: y, hp: 3 });
       }
     }
   }
@@ -254,6 +254,13 @@ function draw() {
   ctx.fillStyle = '#fff';
   for (let t of trees) {
     ctx.fillText('🌲', t.x * TILE_SIZE + TILE_SIZE / 2, t.y * TILE_SIZE + TILE_SIZE / 2);
+    
+    // Показываем оставшуюся прочность дерева (маленькими точками или цифрой)
+    ctx.fillStyle = '#ffd24a';
+    ctx.font = '12px sans-serif';
+    ctx.fillText(t.hp, t.x * TILE_SIZE + TILE_SIZE - 10, t.y * TILE_SIZE + 10);
+    ctx.fillStyle = '#fff';
+    ctx.font = '40px sans-serif';
   }
 
   for (let b of buildings) {
@@ -280,8 +287,28 @@ function draw() {
   ctx.font = '28px sans-serif';
   ctx.fillStyle = '#fff';
   for (let w of workers) {
-    // Используем точные пиксели (px, py) для плавного движения
+    // Отрисовка лесника
     ctx.fillText('👷', w.px + TILE_SIZE / 2, w.py + TILE_SIZE / 2);
+
+    // Если он рубит — показываем прогресс-бар
+    if (w.choppingProgress > 0) {
+      const barW = TILE_SIZE * 0.8;
+      const barH = 6;
+      const bx = w.px + (TILE_SIZE - barW) / 2;
+      const by = w.py - 10;
+
+      ctx.fillStyle = 'rgba(0,0,0,0.5)';
+      ctx.fillRect(bx, by, barW, barH);
+      ctx.fillStyle = '#8bdc8b';
+      ctx.fillRect(bx, by, barW * (w.choppingProgress / 30), barH); // 30 секунд
+    }
+
+    // Если лесник несет бревно, показываем его над головой
+    if (w.carryingWood > 0) {
+      ctx.font = '20px sans-serif';
+      ctx.fillText('🪵', w.px + TILE_SIZE / 2, w.py - 25);
+      ctx.font = '28px sans-serif';
+    }
   }
 
   ctx.restore();
@@ -322,7 +349,7 @@ for (const type in buildButtons) {
 
 const hirePanel = document.getElementById('hire-panel');
 const btnHire = document.getElementById('btn-hire');
-btnHire.innerText = `👷 Нанять работника (${costTextOf(WORKER_COST)})`;
+btnHire.innerText = `👷 Нанять лесника (${costTextOf(WORKER_COST)})`;
 
 function deselectBuilding() {
   selectedBuilding = null;
@@ -383,17 +410,19 @@ btnHire.addEventListener('click', () => {
     updateResourcesUI();
     const p = findSpawnTile(selectedBuilding);
     
-    // ДОБАВЛЯЕМ РАБОЧЕГО С НОВЫМИ СВОЙСТВАМИ
     workers.push({ 
       x: p.x, 
       y: p.y, 
       px: p.x * TILE_SIZE, 
       py: p.y * TILE_SIZE, 
       target: null, 
-      path: [] 
+      path: [],
+      role: 'lumberjack',
+      choppingProgress: 0, // Таймер рубки
+      carryingWood: 0      // Сколько дерева несет
     });
     
-    statusText.innerText = 'Работник нанят!';
+    statusText.innerText = 'Лесник нанят!';
     draw();
   }
   statusText.style.opacity = 1;
@@ -628,7 +657,7 @@ function findNearestTree(worker) {
   return nearest;
 }
 
-// ---- ИГРОВОЙ ЦИКЛ (Движение) ----
+// ---- ИГРОВОЙ ЦИКЛ ----
 let lastTime = performance.now();
 
 function gameLoop(currentTime) {
@@ -638,14 +667,25 @@ function gameLoop(currentTime) {
   let needRedraw = false;
 
   for (let w of workers) {
+    // Если лесник несет дерево (заглушка для будущего)
+    if (w.carryingWood > 0) {
+      // Пока он просто стоит с деревом (в будущем пойдет на лесопилку)
+      continue; 
+    }
+
     // Если нет цели — ищем дерево
     if (!w.target) {
-      const tree = findNearestTree(w);
-      if (tree) {
-        w.target = tree;
-        const path = findPath(w.x, w.y, tree.x, tree.y);
-        if (path) {
-          w.path = path;
+      if (w.role === 'lumberjack') {
+        const tree = findNearestTree(w);
+        if (tree) {
+          w.target = tree;
+          // Идем к соседней клетке с деревом, а не на само дерево
+          const path = findPath(w.x, w.y, tree.x, tree.y);
+          if (path) {
+            // Удаляем последний шаг (клетку с деревом), чтобы лесник встал рядом
+            if (path.length > 1) path.pop();
+            w.path = path;
+          }
         }
       }
     }
@@ -670,6 +710,35 @@ function gameLoop(currentTime) {
         w.path.shift();
       }
       needRedraw = true;
+    } 
+    // Если дошел до конца пути и есть цель — начинаем рубить
+    else if (w.target && (!w.path || w.path.length === 0)) {
+      // Проверяем, рядом ли мы с деревом
+      const distToTree = Math.abs(w.x - w.target.x) + Math.abs(w.y - w.target.y);
+      
+      if (distToTree <= 1) {
+        // Рубим дерево
+        w.choppingProgress += dt;
+        if (w.choppingProgress >= 30) { // 30 секунд на 1 бревно
+          // Забираем 1 бревно
+          w.carryingWood = 1;
+          w.choppingProgress = 0;
+          
+          // Уменьшаем прочность дерева
+          w.target.hp -= 1;
+          
+          // Если дерево срублено полностью — удаляем его
+          if (w.target.hp <= 0) {
+            trees = trees.filter(t => t !== w.target);
+          }
+          
+          w.target = null; // Сбрасываем цель
+          statusText.innerText = 'Лесник срубил дерево и несет его!';
+          statusText.style.opacity = 1;
+          setTimeout(() => statusText.style.opacity = 0, 2000);
+        }
+        needRedraw = true;
+      }
     }
   }
 
