@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>World of War 1.0.2</title>
+<title>World of War 1.0.3</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:#101810;color:#eee;font:13px system-ui;overflow:hidden;user-select:none}
@@ -61,7 +61,7 @@ hr{border:0;border-top:1px solid #53604e}
 <div class="menu">
 <div class="gold">⚔</div>
 <h1>WORLD<br>OF WAR</h1>
-<div class="gold">VERSION 1.0.2</div>
+<div class="gold">VERSION 1.0.3</div>
 <p>Построй государство.<br>Создай армию. Завоюй мир.</p>
 <select id="difficulty">
 <option value="peaceful">Мирный режим</option>
@@ -111,7 +111,7 @@ const $=s=>document.getElementById(s);
 const canvas=$('world'),ctx=canvas.getContext('2d');
 const mini=$('mini'),mc=mini.getContext('2d');
 const N=36,T=48;
-const SAVE='wow_release_102';
+const SAVE='wow_release_103';
 const I={wood:'🪵',food:'🍖',stone:'🪨',iron:'⛓',coins:'🪙'};
 const names={wood:'Дерево',food:'Еда',stone:'Камень',iron:'Железо',coins:'Монеты'};
 const D={
@@ -135,24 +135,24 @@ road:{n:'Дорога',c:{stone:10},hp:100,cat:'city'},
 barracks:{n:'Казарма',c:{wood:200,stone:100,iron:50,coins:30},hp:600,cat:'army'},
 stable:{n:'Конюшня',c:{wood:200,stone:120,coins:80},hp:500,cat:'army',level:2},
 siege:{n:'Осадный цех',c:{wood:250,iron:150,coins:100},hp:500,cat:'army',level:3},
-wall:{n:'Стена',c:{stone:50},hp:850,cat:'army'},
-gate:{n:'Ворота',c:{wood:50,stone:80},hp:650,cat:'army'},
-tower:{n:'Башня',c:{wood:100,stone:150,coins:40},hp:700,cat:'army'}
+wall:{n:'Стена',c:{stone:50},hp:300,cat:'army'},
+gate:{n:'Ворота',c:{wood:50,stone:80},hp:300,cat:'army'},
+tower:{n:'Башня',c:{wood:100,stone:150,coins:40},hp:500,cat:'army'}
 };
 const R={
 wood:{n:'Лесник',c:{food:50,coins:5},salary:{food:50,coins:10},time:25,amount:30,dest:'mill',speed:1,loaded:1},
-stone:{n:'Каменщик',c:{food:100,coins:30},salary:{food:70,coins:15},time:35,amount:50,dest:'warehouse',speed:1,loaded:1/1.5},
-iron:{n:'Рудокоп',c:{food:100,coins:30},salary:{food:70,coins:20},time:40,amount:30,dest:'warehouse',speed:1/1.5,loaded:.5},
+stone:{n:'Каменщик',c:{food:100,coins:30},salary:{food:70,coins:15},time:35,amount:120,dest:'warehouse',speed:1,loaded:1/1.5},
+iron:{n:'Рудокоп',c:{food:100,coins:30},salary:{food:70,coins:20},time:40,amount:100,dest:'warehouse',speed:1/1.5,loaded:.5},
 hunter:{n:'Охотник',c:{food:100,coins:25},salary:{food:50,coins:15},time:3,dest:'plant',speed:.5,loaded:.5},
 farmer:{n:'Фермер',c:{food:60,coins:15},salary:{food:30,coins:8},time:25,amount:80,dest:'farm',speed:1,loaded:1},
 minter:{n:'Чеканщик',c:{food:100,coins:25},salary:{food:60,coins:20},time:50,dest:'mint',speed:.5,loaded:.5},
 treasurer:{n:'Казначей',salary:{food:50,coins:10},dest:'hq',speed:.5,loaded:.5}
 };
 const U={
-sword:{n:'Мечник',hp:130,dmg:18,range:1.5,speed:1.3,c:{food:70,iron:30,coins:20},building:'barracks'},
-archer:{n:'Лучник',hp:80,dmg:14,range:5,speed:1.4,c:{food:60,wood:40,coins:25},building:'barracks'},
-horse:{n:'Всадник',hp:220,dmg:30,range:1.6,speed:2.4,c:{food:120,iron:60,coins:70},building:'stable'},
-ram:{n:'Таран',hp:350,dmg:80,range:1.5,speed:.7,c:{wood:150,iron:100,coins:90},building:'siege'}
+sword:{n:'Мечник',hp:150,dmg:25,range:1.5,speed:1/1.8,interval:1.5,c:{food:70,iron:30,coins:20},building:'barracks'},
+archer:{n:'Лучник',hp:60,dmg:15,range:5,speed:1/1.8,interval:3.5,c:{food:60,wood:40,coins:25},building:'barracks'},
+horse:{n:'Всадник',hp:300,dmg:25,range:1.6,speed:1/1.2,interval:2.5,c:{food:120,iron:60,coins:70},building:'stable'},
+ram:{n:'Таран',hp:700,dmg:150,range:1.5,speed:1/2.5,interval:7,c:{wood:150,iron:100,coins:90},building:'siege'}
 };
 const AN={
 hare:{hp:10,food:30,count:16,speed:1.6,respawn:90,n:'Заяц'},
@@ -310,7 +310,7 @@ newGame();
 }
 function newGame(){
 let difficulty=$('difficulty').value;
-G={version:102,seq:0,time:0,res:{wood:2000,food:2000,stone:2000,iron:2000,coins:600},enemyRes:900,map:[],trees:[],buildings:[],units:[],animals:[],respawn:[],fog:Array(N*N).fill(false),tech:{},difficulty,ai:0,income:0,upkeep:0,kills:0,losses:0,ended:false,waves:0,nextRaid:D[difficulty].first===Infinity?null:D[difficulty].first,warned:false};
+G={version:103,seq:0,time:0,res:{wood:2000,food:2000,stone:2000,iron:2000,coins:600},enemyRes:900,map:[],trees:[],buildings:[],units:[],animals:[],respawn:[],fog:Array(N*N).fill(false),tech:{},difficulty,ai:0,income:0,upkeep:0,kills:0,losses:0,ended:false,waves:0,nextRaid:D[difficulty].first===Infinity?null:D[difficulty].first,warned:false};
 for(let y=0;y<N;y++)for(let x=0;x<N;x++){
 let t=x===0||y===0||x===N-1||y===N-1?'water':'grass';
 if(t==='grass'&&Math.random()<.025)t='rock';
@@ -352,7 +352,7 @@ if(show)notify('Игра сохранена');
 function readSave(){
 try{
 let s=JSON.parse(localStorage.getItem(SAVE));
-return s&&s.version===102&&!s.ended?s:null;
+return s&&s.version===103&&!s.ended?s:null;
 }catch(e){return null;}
 }
 function continueGame(){
@@ -554,7 +554,7 @@ let mines=[];
 for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++)if(tile(x,y)==='mine')mines.push({x,y,key:y*N+x});
 let m=mines.find(m=>m.key===u.target);
 if(!m){
-m=nearest(u,mines.filter(m=>G.units.filter(v=>(v.role==='stone'||v.role==='iron')&&v.target===m.key&&!v.carry).length<2));
+m=nearest(u,mines.filter(m=>G.units.filter(v=>(v.role==='stone'||v.role==='iron')&&v.target===m.key&&!v.carry&&v.hp>0&&!v.stopped&&!v.waiting).length<3));
 u.target=m?.key??null;
 }
 if(!m){u.state='Шахты заняты';return;}
@@ -579,51 +579,68 @@ if(u.progress>=50){u.reserved=0;u.carry='iron';u.amount=50;u.progress=0;}
 huntTick(u,dt);
 }
 }
-function damage(target,amount,team){
+function damage(target,amount,team,attacker=null){
+if(attacker&&target.soldier&&['sword','horse'].includes(target.role)&&['sword','horse'].includes(attacker.role))target.retaliate=attacker.id;
 if(target.hp<=0)return;
 target.hp=Math.max(0,target.hp-amount);
 if(target.hp===0&&target.soldier!==undefined){
+for(const v of G.units)if(v.zone?.anchor===target.id){v.zone.x=target.x;v.zone.y=target.y;v.zone.anchor=null;}
 if(team===0)G.kills++;else G.losses++;
 }
 }
+function clearOrder(u){u.zone=null;u.target=null;u.order=null;u.path=[];u.retry=0;u.combatTarget=null;u.ramEscort=false;u.retaliate=null;}
+function issueOrder(u,enemy,p){
+clearOrder(u);
+if(!enemy){u.order=p;return;}
+if(enemy.soldier!==undefined){u.zone={anchor:enemy.id,x:enemy.x,y:enemy.y};u.ramEscort=u.role==='ram';}
+else u.target=enemy.id;
+}
+function inZone(z,v){return v.x>=z.x-6&&v.x<z.x+6&&v.y>=z.y-6&&v.y<z.y+6;}
+function hit(u,t){if(u.cd>0)return;let s=U[u.role];damage(t,s.dmg*(u.team===0&&G.tech.weapons?1.3:1),u.team,u);u.cd=s.interval;u.flash=G.time+.15;u.fx=t.x;u.fy=t.y;}
+function fight(u,t,dt,stationary=false){
+let s=U[u.role],x=t.x+(t.size?(t.size-1)/2:0),y=t.y+(t.size?(t.size-1)/2:0),r=s.range+(t.size===2?.7:0);
+if(Math.hypot(u.x-x,u.y-y)<=r){u.path=[];u.state='Атакует';hit(u,t);return;}
+if(stationary)return;
+if(u.combatTarget!==t.id){u.path=[];u.retry=0;u.combatTarget=t.id;}
+if(u.retry<=0){u.path=pathfind(u,x,y,r)||[];u.retry=1;}
+u.state='Идёт в атаку';move(u,dt);
+}
+function moveOrder(u,dt){if(!u.order)return false;if(dist(u,u.order)<.5){u.order=null;u.path=[];return false;}if(!u.path.length&&u.retry<=0){u.path=pathfind(u,u.order.x,u.order.y,.1)||[];u.retry=1;}move(u,dt);u.state='Перемещение';return true;}
+function ramTick(u,dt,enemies){
+let buildings=enemies.filter(v=>v.soldier===undefined&&v.type!=='road');
+let t=buildings.find(v=>v.id===u.target);
+if(u.ramEscort&&!t){t=nearest(u,buildings.filter(v=>v.type==='tower'&&dist(u,v)<=7));if(t)u.target=t.id;}
+if(!t){u.target=null;if(moveOrder(u,dt))return;if(u.ramEscort){let allies=G.units.filter(v=>v.team===u.team&&v.soldier&&v.role!=='ram'&&v.hp>0);let a=nearest(u,allies);if(a&&dist(u,a)>2){if(u.retry<=0){u.path=pathfind(u,a.x,a.y,2)||[];u.retry=1;}move(u,dt);}else u.path=[];}u.state='Ожидает';return;}
+let x=t.x+(t.size-1)/2,y=t.y+(t.size-1)/2,r=U.ram.range+(t.size===2?.7:0);
+if(Math.hypot(u.x-x,u.y-y)<=r){u.path=[];hit(u,t);return;}
+if(u.retry<=0){
+let p=pathfind(u,x,y,r);
+let walls=buildings.filter(v=>['wall','gate'].includes(v.type)&&dist(v,t)<=6);
+if(p&&(!walls.length||p.every(v=>dist(v,t)<=6||dist(v,u)>0&&dist(v,t)<dist(u,t)+6))){u.path=p;u.combatTarget=t.id;}
+else{let reachable=walls.map(w=>({w,p:pathfind(u,w.x,w.y,U.ram.range)})).filter(v=>v.p!==null).sort((a,b)=>dist(a.w,t)-dist(b.w,t));let a=reachable[0];u.path=a?.p||[];u.combatTarget=a?.w.id??null;}
+u.retry=1;
+}
+let obstacle=buildings.find(v=>v.id===u.combatTarget&&v.id!==t.id);
+if(obstacle&&dist(u,obstacle)<=U.ram.range){u.path=[];hit(u,obstacle);return;}
+move(u,dt);
+}
 function soldierTick(u,dt){
-let s=U[u.role];
-let enemies=[...G.units,...G.buildings].filter(v=>v.team!==u.team&&v.hp>0);
-let base=G.buildings.find(b=>b.team===1&&b.type==='hq');
-let defensive=u.team===1&&!u.raid;
-if(defensive){
-enemies=enemies.filter(v=>base&&dist(v,base)<=8);
-if(base&&dist(u,base)>9){
-u.target=null;u.order=null;
-if(move(u,dt))return;
-approach(u,base,3);return;
-}
-}
-let target=enemies.find(v=>v.id===u.target);
-let near=nearest(u,enemies.filter(v=>dist(u,v)<s.range+1));
-if(near&&(!target||dist(u,target)>s.range+1))target=near;
-if(target){
-let r=s.range+(target.size===2?.7:0);
-if(dist(u,target)<=r){
-u.path=[];u.state='Атакует';
-if(u.cd<=0){
-let dmg=s.dmg*(u.team===0&&G.tech.weapons?1.3:1);
-if(u.role==='ram'&&target.soldier!==undefined)dmg*=.2;
-damage(target,dmg,u.team);u.cd=1.6;
-u.flash=G.time+.15;u.fx=target.x;u.fy=target.y;
-}
-return;
-}
-}
-if(move(u,dt))return;
-if(u.order){
-if(dist(u,u.order)<.5){u.order=null;u.state='Охраняет';}
-else if(u.retry<=0){u.path=pathfind(u,u.order.x,u.order.y,.1)||[];u.retry=1;}
-return;
-}
-if(!target&&u.team===1&&u.raid)target=hq();
-if(target){u.state='Идёт в атаку';approach(u,target,s.range);}
-else u.state='Охраняет';
+let s=U[u.role],enemies=[...G.units,...G.buildings].filter(v=>v.team!==u.team&&v.hp>0);
+if(u.team===1&&!u.raid){let base=G.buildings.find(b=>b.team===1&&b.type==='hq');enemies=enemies.filter(v=>base&&dist(v,base)<=8);if(base&&dist(u,base)>9){u.target=null;u.order=null;if(!move(u,dt))approach(u,base,3);return;}}
+if(u.role==='ram'){ramTick(u,dt,enemies);return;}
+let t=null;
+if(u.zone){let anchor=enemies.find(v=>v.id===u.zone.anchor);if(anchor){u.zone.x=anchor.x;u.zone.y=anchor.y;}else u.zone.anchor=null;
+let candidates=enemies.filter(v=>v.soldier===true&&inZone(u.zone,v));
+let counts=new Map();for(let a of G.units)if(a!==u&&a.team===u.team&&a.zone&&a.hp>0&&a.combatTarget!=null)counts.set(a.combatTarget,(counts.get(a.combatTarget)||0)+1);
+candidates.sort((a,b)=>(counts.get(a.id)||0)-(counts.get(b.id)||0)||dist(u,a)-dist(u,b));t=candidates[0];
+if(!t){u.path=[];u.combatTarget=null;}
+}else t=enemies.find(v=>v.id===u.target);
+if(u.team===1&&!t)t=nearest(u,enemies.filter(v=>dist(u,v)<=s.range+1))||(u.raid?hq():null);
+if(t){fight(u,t,dt);return;}
+if(u.role==='archer'){let a=nearest(u,enemies.filter(v=>dist(u,v)<=5));if(a){if(u.cd<=0)hit(u,a);if(!u.order)return;}}
+else{let a=enemies.find(v=>v.id===u.retaliate);if(a){fight(u,a,dt);return;}u.retaliate=null;}
+if(moveOrder(u,dt))return;
+u.path=[];u.state=u.zone?'Удерживает зону':'Охраняет';
 }
 function animalTick(a,dt){
 if(move(a,dt))return;
@@ -687,8 +704,8 @@ if(b.queue[0].time<=0&&makeUnit(b,b.queue[0].role,true))b.queue.shift();
 }
 if(b.type==='tower'){
 b.cd-=dt;
-let target=nearest(b,G.units.filter(u=>u.team!==b.team&&u.hp>0&&dist(u,b)<=6));
-if(target&&b.cd<=0){damage(target,22*b.level,b.team);b.cd=2;b.flash=G.time+.15;b.fx=target.x;b.fy=target.y;}
+let target=nearest(b,G.units.filter(u=>u.team!==b.team&&u.hp>0&&dist(u,b)<=7));
+if(target&&b.cd<=0){damage(target,[20,25,30][b.level-1],b.team);b.cd=2;b.flash=G.time+.15;b.fx=target.x;b.fy=target.y;}
 }
 }
 function reveal(){
@@ -755,7 +772,7 @@ function upgrade(b){
 if(b.level>=3)return notify('Максимальный уровень');
 let c={wood:150*b.level,stone:150*b.level,coins:80*b.level};
 if(!pay(c))return notify('Недостаточно ресурсов');
-b.level++;b.maxHp+=200;b.hp=b.maxHp;renderPanel();notify('Уровень '+b.level);
+b.level++;b.maxHp=b.type==='tower'?[500,650,750][b.level-1]:['wall','gate'].includes(b.type)?[300,450,600][b.level-1]:b.maxHp+200;b.hp=b.maxHp;renderPanel();notify('Уровень '+b.level);
 }
 function repair(b){
 let c={wood:Math.ceil((b.maxHp-b.hp)/10),stone:Math.ceil((b.maxHp-b.hp)/10)};
@@ -815,10 +832,12 @@ selected=null;mode='order';renderPanel();notify('Укажите цель на к
 item('Оборона штаба',()=>{
 let h=hq();if(!h)return;
 for(let u of G.units.filter(u=>u.team===0&&u.soldier)){
-let p=spawnPoint(h);if(p){u.order=p;u.target=null;u.path=[];u.retry=0;}
+let p=spawnPoint(h);if(p){issueOrder(u,null,p);}
 }
 notify('Армия возвращается');
 });
+item('Выбрать воинов',()=>{group=[];selected=null;mode='selectUnits';renderPanel();notify('Касайтесь воинов для выбора');});
+item('Классы',()=>{group=[];selected=null;mode='classes';renderPanel();});
 item('Отмена',()=>{group=[];mode=null;selected=null;renderPanel();});
 item('Звук '+(sound?'ВКЛ':'ВЫКЛ'),()=>{sound=!sound;beep();renderItems();});
 return;
@@ -837,13 +856,14 @@ if(danger)b.className='danger';$('panel').append(b);
 }
 function renderPanel(){
 let p=$('panel'),s=selected;
+if(mode==='classes'||mode==='selectUnits'||(!s&&group.length)){p.hidden=false;p.innerHTML='<h3>Управление войсками</h3><div id="live"></div>';if(mode==='classes'){for(let k in U){let ids=G.units.filter(u=>u.team===0&&u.soldier&&u.role===k&&u.hp>0).map(u=>u.id);pbutton(U[k].n+' — '+ids.length,()=>{group=ids;mode='order';renderPanel();notify('Укажите цель');},!ids.length);}}else{pbutton('Выбрано: '+group.length+' • Подтвердить',()=>{mode='order';renderPanel();notify('Укажите цель');},!group.length);pbutton('Отменить зону зачистки',()=>{for(let u of G.units.filter(u=>group.includes(u.id)))clearOrder(u);mode=null;renderPanel();});}return;}
 if(!s||s.hp<=0){p.hidden=true;return;}
 p.hidden=false;
 if(s.role){
 let r=s.soldier?U[s.role]:R[s.role];
 p.innerHTML='<h3>'+r.n+'</h3><div id="live"></div>';
 if(s.team===0){
-if(s.soldier)pbutton('Отдать приказ',()=>{group=[s.id];mode='order';notify('Выберите цель');});
+if(s.soldier){pbutton('Отдать приказ',()=>{group=[s.id];mode='order';notify('Выберите цель');});pbutton('Отменить зону зачистки',()=>{clearOrder(s);mode=null;renderPanel();});if(s.role==='ram')for(let kind of ['tower','building'])pbutton(kind==='tower'?'Атаковать башню':'Атаковать здание',()=>{group=[s.id];mode=kind==='tower'?'ramTower':'ramBuilding';notify('Укажите сооружение');});}
 else if(s.role!=='treasurer'){
 pbutton(s.stopped?'Продолжить':'Остановить',()=>{s.stopped=!s.stopped;renderPanel();});
 pbutton('Уволить',()=>dismiss(s),false,true);
@@ -1063,12 +1083,12 @@ if(x<0||y<0||x>=N||y>=N)return;
 if(mode&&B[mode])return build(mode,x,y);
 let u=nearest({x:fx-.5,y:fy-.5},G.units.filter(u=>visible(u)&&!(u.waiting&&u.state==='Отдых в штабе')&&dist(u,{x:fx-.5,y:fy-.5})<.6));
 let b=buildingAt(x,y);
-if(mode==='order'){
+if(mode==='selectUnits'){if(u?.team===0&&u.soldier){group=group.includes(u.id)?group.filter(id=>id!==u.id):[...group,u.id];renderPanel();}return;}
+if(mode==='order'||mode==='ramTower'||mode==='ramBuilding'){
 let enemy=u?.team===1?u:b?.team===1&&visible(b)?b:null;
-for(let v of G.units.filter(v=>group.includes(v.id))){
-v.target=enemy?.id??null;v.order=enemy?null:{x,y};v.path=[];v.retry=0;
-}
-notify(enemy?'Приказ: атаковать':'Приказ: переместиться');mode=null;return;
+if(mode==='ramTower'&&enemy?.type!=='tower'||mode==='ramBuilding'&&(!enemy?.type||['tower','wall','gate','road'].includes(enemy.type)))return notify('Выберите подходящее сооружение');
+for(let v of G.units.filter(v=>group.includes(v.id)&&v.team===0&&v.soldier))issueOrder(v,enemy,{x,y});
+notify(enemy?'Приказ: атаковать':'Приказ: переместиться');mode=null;renderPanel();return;
 }
 selected=u||(b&&visible(b)?b:null);group=[];
 if(selected?.soldier&&selected.team===0)group=[selected.id];
