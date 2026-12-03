@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>World of War - Шаг 5: Лимит рабочих</title>
+<title>World of War - Шаг 5.1: Умный спавн рабочих</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overscroll-behavior: none; }
@@ -343,15 +343,23 @@ function handleMapTap(e) {
   draw();
 }
 
+// УМНЫЙ ПОИСК СВОБОДНОЙ КЛЕТКИ
 function findSpawnTile(b) {
-  const offsets = [[0,1],[1,0],[-1,0],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
-  for (const [dx, dy] of offsets) {
-    const x = b.x + dx, y = b.y + dy;
-    if (x < 0 || x >= MAP_WIDTH || y < 0 || y >= MAP_HEIGHT) continue;
-    if (mapData[y][x] !== 'grass') continue;
-    if (trees.some(t => t.x === x && t.y === y)) continue;
-    if (buildings.some(o => o.x === x && o.y === y)) continue;
-    return { x, y };
+  const maxRadius = 5; 
+  for (let radius = 1; radius <= maxRadius; radius++) {
+    for (let dy = -radius; dy <= radius; dy++) {
+      for (let dx = -radius; dx <= radius; dx++) {
+        if (Math.abs(dx) !== radius && Math.abs(dy) !== radius) continue;
+        const x = b.x + dx;
+        const y = b.y + dy;
+        if (x < 0 || x >= MAP_WIDTH || y < 0 || y >= MAP_HEIGHT) continue;
+        if (mapData[y][x] !== 'grass') continue;
+        if (trees.some(t => t.x === x && t.y === y)) continue;
+        if (buildings.some(o => o.x === x && o.y === y)) continue;
+        if (workers.some(w => w.x === x && w.y === y)) continue;
+        return { x, y };
+      }
+    }
   }
   return { x: b.x, y: b.y };
 }
@@ -359,7 +367,6 @@ function findSpawnTile(b) {
 btnHire.addEventListener('click', () => {
   if (!selectedBuilding) return;
 
-  // ПРОВЕРКА ЛИМИТА РАБОЧИХ
   if (workers.length >= MAX_WORKERS_PER_CAMP) {
     statusText.innerText = `Лимит рабочих с одного лагеря (${MAX_WORKERS_PER_CAMP})!`;
     statusText.style.opacity = 1;
