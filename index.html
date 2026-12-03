@@ -1,9 +1,10 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>World of War - Шаг 7: Лесник рубит</title>
+<title>World of War</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overscroll-behavior: none; }
@@ -84,11 +85,11 @@
 <body>
 
 <div id="ui-top">
-  <span>🪵 <span id="res-wood">500</span></span>
-  <span>🍖 <span id="res-food">500</span></span>
-  <span>🪙 <span id="res-gold">100</span></span>
-  <span>🪨 <span id="res-stone">500</span></span>
-  <span>⛓️ <span id="res-iron">500</span></span>
+  <span>🪵 <span id="res-wood">1000</span></span>
+  <span>🍖 <span id="res-food">1000</span></span>
+  <span>🪙 <span id="res-gold">300</span></span>
+  <span>🪨 <span id="res-stone">1000</span></span>
+  <span>⛓️ <span id="res-iron">1000</span></span>
 </div>
 
 <div id="status-text">Выберите здание для постройки</div>
@@ -137,49 +138,110 @@ let mapData = [];
 let buildings = [];
 let trees = [];
 const TREE_DENSITY = 0.12;
-let workers = []; 
+let workers = [];
 let selectedBuilding = null;
 
-// Экономика
-let resources = { wood: 500, food: 500, gold: 100, stone: 500, iron: 500 };
+// Начальные ресурсы
+let resources = {
+  wood: 1000,
+  food: 1000,
+  gold: 300,
+  stone: 1000,
+  iron: 1000
+};
 
-// Лимит рабочих
+// Настройки лесников
 const MAX_WORKERS_PER_CAMP = 3;
 const WORKER_COST = { food: 50, gold: 5 };
+const WOOD_PER_DELIVERY = 30;
+const CHOP_SECONDS = 30;
+const WORKER_SPEED = 150;
 
 const BUILDINGS = {
-  barracks:   { name: 'Казарма',   acc: 'Казарму',   built: 'Казарма построена!',   icon: '🪖',
-                cost: { wood: 200, stone: 100, iron: 50, gold: 30 } },
-  lumbermill: { name: 'Лесопилка', acc: 'Лесопилку', built: 'Лесопилка построена!', icon: '🪓',
-                cost: { wood: 200, stone: 150, iron: 100, gold: 70 } },
-  laborcamp:  { name: 'Трудовой лагерь', acc: 'Трудовой лагерь', built: 'Трудовой лагерь построен!', icon: '⛺',
-                cost: { wood: 100, stone: 100, gold: 30 } }
+  barracks: {
+    name: 'Казарма',
+    acc: 'Казарму',
+    built: 'Казарма построена!',
+    icon: '🪖',
+    cost: { wood: 200, stone: 100, iron: 50, gold: 30 }
+  },
+  lumbermill: {
+    name: 'Лесопилка',
+    acc: 'Лесопилку',
+    built: 'Лесопилка построена!',
+    icon: '🪓',
+    cost: { wood: 200, stone: 150, iron: 100, gold: 70 }
+  },
+  laborcamp: {
+    name: 'Трудовой лагерь',
+    acc: 'Трудовой лагерь',
+    built: 'Трудовой лагерь построен!',
+    icon: '⛺',
+    cost: { wood: 100, stone: 100, gold: 30 }
+  }
 };
-const RES_ICONS = { wood: '🪵', food: '🍖', gold: '🪙', stone: '🪨', iron: '⛓️' };
+
+const RES_ICONS = {
+  wood: '🪵',
+  food: '🍖',
+  gold: '🪙',
+  stone: '🪨',
+  iron: '⛓️'
+};
+
+const RES_NAMES = {
+  wood: 'дерева',
+  food: 'еды',
+  gold: 'золота',
+  stone: 'камня',
+  iron: 'железа'
+};
 
 function costTextOf(cost) {
-  return Object.keys(cost).map(k => cost[k] + RES_ICONS[k]).join(' ');
+  return Object.keys(cost)
+    .map(k => cost[k] + RES_ICONS[k]).join(' ');
 }
+
 function costText(type) {
   return costTextOf(BUILDINGS[type].cost);
 }
-const RES_NAMES = { wood: 'дерева', food: 'еды', gold: 'золота', stone: 'камня', iron: 'железа' };
 
 function getMissingForCost(cost) {
   const missing = [];
   for (const key in cost) {
-    if (resources[key] < cost[key]) missing.push(RES_NAMES[key]);
+    if (resources[key] < cost[key]) {
+      missing.push(RES_NAMES[key]);
+    }
   }
   return missing;
 }
+
 function getMissingResources(type) {
   return getMissingForCost(BUILDINGS[type].cost);
 }
 
 let buildMode = null;
 const buildButtons = {};
-for (const type in BUILDINGS) buildButtons[type] = document.getElementById('btn-' + type);
+
+for (const type in BUILDINGS) {
+  buildButtons[type] = document.getElementById('btn-' + type);
+}
+
 const statusText = document.getElementById('status-text');
+
+let statusTimer = null;
+
+function notify(message, duration = 2000) {
+  clearTimeout(statusTimer);
+  statusText.innerText = message;
+  statusText.style.opacity = 1;
+
+  if (duration > 0) {
+    statusTimer = setTimeout(() => {
+      statusText.style.opacity = 0;
+    }, duration);
+  }
+}
 
 function updateResourcesUI() {
   for (const key in resources) {
@@ -196,19 +258,27 @@ function resize() {
   canvas.height = Math.round(H * dpr);
   draw();
 }
+
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 100));
 
 function initMap() {
   for (let y = 0; y < MAP_HEIGHT; y++) {
-    let row = [];
+    const row = [];
+
     for (let x = 0; x < MAP_WIDTH; x++) {
-      if (x === 0 || x === MAP_WIDTH - 1 || y === 0 || y === MAP_HEIGHT - 1) {
+      if (
+        x === 0 ||
+        x === MAP_WIDTH - 1 ||
+        y === 0 ||
+        y === MAP_HEIGHT - 1
+      ) {
         row.push('water');
       } else {
         row.push('grass');
       }
     }
+
     mapData.push(row);
   }
 }
@@ -216,9 +286,11 @@ function initMap() {
 function initTrees() {
   for (let y = 0; y < MAP_HEIGHT; y++) {
     for (let x = 0; x < MAP_WIDTH; x++) {
-      if (mapData[y][x] === 'grass' && Math.random() < TREE_DENSITY) {
-        // У каждого дерева есть прочность (3 удара)
-        trees.push({ x: x, y: y, hp: 3 });
+      if (
+        mapData[y][x] === 'grass' &&
+        Math.random() < TREE_DENSITY
+      ) {
+        trees.push({ x, y, hp: 3 });
       }
     }
   }
@@ -240,30 +312,43 @@ function draw() {
       const py = y * TILE_SIZE;
 
       if (tile === 'grass') {
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#4a5a3a' : '#425232';
+        ctx.fillStyle = (x + y) % 2 === 0
+          ? '#4a5a3a' : '#425232';
       } else {
-        ctx.fillStyle = (x + y) % 2 === 0 ? '#1e3a5f' : '#1b3456';
+        ctx.fillStyle = (x + y) % 2 === 0
+          ? '#1e3a5f' : '#1b3456';
       }
+
       ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
     }
   }
 
-  ctx.font = '40px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fff';
-  for (let t of trees) {
-    ctx.fillText('🌲', t.x * TILE_SIZE + TILE_SIZE / 2, t.y * TILE_SIZE + TILE_SIZE / 2);
-    
-    // Показываем оставшуюся прочность дерева (маленькими точками или цифрой)
-    ctx.fillStyle = '#ffd24a';
-    ctx.font = '12px sans-serif';
-    ctx.fillText(t.hp, t.x * TILE_SIZE + TILE_SIZE - 10, t.y * TILE_SIZE + 10);
+
+  // Деревья
+  for (const t of trees) {
     ctx.fillStyle = '#fff';
     ctx.font = '40px sans-serif';
+
+    ctx.fillText(
+      '🌲',
+      t.x * TILE_SIZE + TILE_SIZE / 2,
+      t.y * TILE_SIZE + TILE_SIZE / 2
+    );
+
+    ctx.fillStyle = '#ffd24a';
+    ctx.font = '12px sans-serif';
+
+    ctx.fillText(
+      t.hp,
+      t.x * TILE_SIZE + TILE_SIZE - 10,
+      t.y * TILE_SIZE + 10
+    );
   }
 
-  for (let b of buildings) {
+  // Здания
+  for (const b of buildings) {
     const px = b.x * TILE_SIZE;
     const py = b.y * TILE_SIZE;
 
@@ -275,22 +360,38 @@ function draw() {
 
     ctx.fillStyle = '#fff';
     ctx.font = '20px sans-serif';
-    ctx.fillText(BUILDINGS[b.type].icon, px + TILE_SIZE / 2, py + TILE_SIZE / 2);
+
+    ctx.fillText(
+      BUILDINGS[b.type].icon,
+      px + TILE_SIZE / 2,
+      py + TILE_SIZE / 2
+    );
   }
 
   if (selectedBuilding) {
     ctx.strokeStyle = '#ffd24a';
     ctx.lineWidth = 3;
-    ctx.strokeRect(selectedBuilding.x * TILE_SIZE + 2, selectedBuilding.y * TILE_SIZE + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+
+    ctx.strokeRect(
+      selectedBuilding.x * TILE_SIZE + 2,
+      selectedBuilding.y * TILE_SIZE + 2,
+      TILE_SIZE - 4,
+      TILE_SIZE - 4
+    );
   }
 
-  ctx.font = '28px sans-serif';
-  ctx.fillStyle = '#fff';
-  for (let w of workers) {
-    // Отрисовка лесника
-    ctx.fillText('👷', w.px + TILE_SIZE / 2, w.py + TILE_SIZE / 2);
+  // Рабочие
+  for (const w of workers) {
+    ctx.font = '28px sans-serif';
+    ctx.fillStyle = '#fff';
 
-    // Если он рубит — показываем прогресс-бар
+    ctx.fillText(
+      '👷',
+      w.px + TILE_SIZE / 2,
+      w.py + TILE_SIZE / 2
+    );
+
+    // Полоса прогресса рубки
     if (w.choppingProgress > 0) {
       const barW = TILE_SIZE * 0.8;
       const barH = 6;
@@ -299,15 +400,26 @@ function draw() {
 
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
       ctx.fillRect(bx, by, barW, barH);
+
       ctx.fillStyle = '#8bdc8b';
-      ctx.fillRect(bx, by, barW * (w.choppingProgress / 30), barH); // 30 секунд
+      ctx.fillRect(
+        bx,
+        by,
+        barW * Math.min(1, w.choppingProgress / CHOP_SECONDS),
+        barH
+      );
     }
 
-    // Если лесник несет бревно, показываем его над головой
+    // Бревно над головой лесника
     if (w.carryingWood > 0) {
       ctx.font = '20px sans-serif';
-      ctx.fillText('🪵', w.px + TILE_SIZE / 2, w.py - 25);
-      ctx.font = '28px sans-serif';
+      ctx.fillStyle = '#fff';
+
+      ctx.fillText(
+        '🪵',
+        w.px + TILE_SIZE / 2,
+        w.py - 25
+      );
     }
   }
 
@@ -315,41 +427,52 @@ function draw() {
 }
 
 function clearBuildMode() {
-  if (buildMode) buildButtons[buildMode].classList.remove('active');
+  if (buildMode) {
+    buildButtons[buildMode].classList.remove('active');
+  }
   buildMode = null;
 }
 
 function selectBuilding(type) {
   if (buildMode === type) {
     clearBuildMode();
-    statusText.innerText = 'Режим строительства отменен';
-    setTimeout(() => statusText.style.opacity = 0, 2000);
+    notify('Режим строительства отменён');
     return;
   }
 
   const missing = getMissingResources(type);
+
   if (missing.length > 0) {
-    statusText.innerText = 'Не хватает: ' + missing.join(', ');
-    statusText.style.opacity = 1;
-    setTimeout(() => statusText.style.opacity = 0, 2000);
+    notify('Не хватает: ' + missing.join(', '));
     return;
   }
 
   deselectBuilding();
   clearBuildMode();
+
   buildMode = type;
   buildButtons[type].classList.add('active');
-  statusText.innerText = `Нажмите на карту, чтобы поставить ${BUILDINGS[type].acc} (${costText(type)})`;
-  statusText.style.opacity = 1;
+
+  notify(
+    `Нажмите на карту, чтобы поставить ${BUILDINGS[type].acc} (${costText(type)})`,
+    0
+  );
+
+  draw();
 }
 
 for (const type in buildButtons) {
-  buildButtons[type].addEventListener('click', () => selectBuilding(type));
+  buildButtons[type].addEventListener(
+    'click',
+    () => selectBuilding(type)
+  );
 }
 
 const hirePanel = document.getElementById('hire-panel');
 const btnHire = document.getElementById('btn-hire');
-btnHire.innerText = `👷 Нанять лесника (${costTextOf(WORKER_COST)})`;
+
+btnHire.innerText =
+  `👷 Нанять лесника (${costTextOf(WORKER_COST)})`;
 
 function deselectBuilding() {
   selectedBuilding = null;
@@ -357,10 +480,17 @@ function deselectBuilding() {
 }
 
 function handleMapTap(e) {
-  const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-  const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+  const clientX = e.changedTouches
+    ? e.changedTouches[0].clientX : e.clientX;
+
+  const clientY = e.changedTouches
+    ? e.changedTouches[0].clientY : e.clientY;
+
   const t = screenToTile(clientX, clientY);
-  const b = buildings.find(b => b.x === t.x && b.y === t.y);
+
+  const b = buildings.find(
+    b => b.x === t.x && b.y === t.y
+  );
 
   if (b && b.type === 'laborcamp') {
     selectedBuilding = b;
@@ -368,77 +498,123 @@ function handleMapTap(e) {
   } else {
     deselectBuilding();
   }
+
   draw();
 }
 
-// УМНЫЙ ПОИСК СВОБОДНОЙ КЛЕТКИ
+// Проверка проходимости клетки
+function isWalkable(x, y) {
+  if (
+    x < 0 || x >= MAP_WIDTH ||
+    y < 0 || y >= MAP_HEIGHT
+  ) return false;
+
+  if (mapData[y][x] !== 'grass') return false;
+
+  if (trees.some(t => t.x === x && t.y === y)) {
+    return false;
+  }
+
+  if (buildings.some(b => b.x === x && b.y === y)) {
+    return false;
+  }
+
+  return true;
+}
+
+// Поиск свободного места для появления лесника
 function findSpawnTile(b) {
-  const maxRadius = 5; 
+  const maxRadius = 5;
+
   for (let radius = 1; radius <= maxRadius; radius++) {
     for (let dy = -radius; dy <= radius; dy++) {
       for (let dx = -radius; dx <= radius; dx++) {
-        if (Math.abs(dx) !== radius && Math.abs(dy) !== radius) continue;
+        if (
+          Math.abs(dx) !== radius &&
+          Math.abs(dy) !== radius
+        ) continue;
+
         const x = b.x + dx;
         const y = b.y + dy;
-        if (x < 0 || x >= MAP_WIDTH || y < 0 || y >= MAP_HEIGHT) continue;
-        if (mapData[y][x] !== 'grass') continue;
-        if (trees.some(t => t.x === x && t.y === y)) continue;
-        if (buildings.some(o => o.x === x && o.y === y)) continue;
-        if (workers.some(w => w.x === x && w.y === y)) continue;
+
+        if (!isWalkable(x, y)) continue;
+
+        if (workers.some(w => w.x === x && w.y === y)) {
+          continue;
+        }
+
         return { x, y };
       }
     }
   }
-  return { x: b.x, y: b.y };
+
+  return null;
 }
 
+// Найм лесника
 btnHire.addEventListener('click', () => {
   if (!selectedBuilding) return;
 
   if (workers.length >= MAX_WORKERS_PER_CAMP) {
-    statusText.innerText = `Лимит рабочих с одного лагеря (${MAX_WORKERS_PER_CAMP})!`;
-    statusText.style.opacity = 1;
-    setTimeout(() => statusText.style.opacity = 0, 2000);
+    notify(`Лимит рабочих (${MAX_WORKERS_PER_CAMP})!`);
     return;
   }
 
   const missing = getMissingForCost(WORKER_COST);
+
   if (missing.length > 0) {
-    statusText.innerText = 'Не хватает: ' + missing.join(', ');
-  } else {
-    for (const key in WORKER_COST) resources[key] -= WORKER_COST[key];
-    updateResourcesUI();
-    const p = findSpawnTile(selectedBuilding);
-    
-    workers.push({ 
-      x: p.x, 
-      y: p.y, 
-      px: p.x * TILE_SIZE, 
-      py: p.y * TILE_SIZE, 
-      target: null, 
-      path: [],
-      role: 'lumberjack',
-      choppingProgress: 0, // Таймер рубки
-      carryingWood: 0      // Сколько дерева несет
-    });
-    
-    statusText.innerText = 'Лесник нанят!';
-    draw();
+    notify('Не хватает: ' + missing.join(', '));
+    return;
   }
-  statusText.style.opacity = 1;
-  setTimeout(() => statusText.style.opacity = 0, 2000);
+
+  const p = findSpawnTile(selectedBuilding);
+
+  if (!p) {
+    notify('Нет свободного места для лесника');
+    return;
+  }
+
+  for (const key in WORKER_COST) {
+    resources[key] -= WORKER_COST[key];
+  }
+
+  updateResourcesUI();
+
+  workers.push({
+    x: p.x,
+    y: p.y,
+    px: p.x * TILE_SIZE,
+    py: p.y * TILE_SIZE,
+    target: null,
+    path: [],
+    role: 'lumberjack',
+    choppingProgress: 0,
+    carryingWood: 0,
+    retryAt: 0
+  });
+
+  if (!buildings.some(b => b.type === 'lumbermill')) {
+    notify('Лесник нанят. Постройте лесопилку!');
+  } else {
+    notify('Лесник нанят!');
+  }
+
+  draw();
 });
 
 function screenToTile(clientX, clientY) {
   const rect = canvas.getBoundingClientRect();
+
   const sx = clientX - rect.left;
   const sy = clientY - rect.top;
+
   return {
     x: Math.floor((sx - camera.x) / (TILE_SIZE * zoom)),
     y: Math.floor((sy - camera.y) / (TILE_SIZE * zoom))
   };
 }
 
+// Управление камерой
 let isDragging = false;
 let hasMoved = false;
 let lastTouch = { x: 0, y: 0 };
@@ -447,312 +623,492 @@ let touchStart = { x: 0, y: 0 };
 function handleStart(e) {
   isDragging = true;
   hasMoved = false;
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+  const clientX = e.touches
+    ? e.touches[0].clientX : e.clientX;
+
+  const clientY = e.touches
+    ? e.touches[0].clientY : e.clientY;
+
   lastTouch = { x: clientX, y: clientY };
   touchStart = { x: clientX, y: clientY };
 }
 
 function handleMove(e) {
   if (!isDragging) return;
-  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
 
-  if (Math.abs(clientX - touchStart.x) > 5 || Math.abs(clientY - touchStart.y) > 5) {
+  const clientX = e.touches
+    ? e.touches[0].clientX : e.clientX;
+
+  const clientY = e.touches
+    ? e.touches[0].clientY : e.clientY;
+
+  if (
+    Math.abs(clientX - touchStart.x) > 5 ||
+    Math.abs(clientY - touchStart.y) > 5
+  ) {
     hasMoved = true;
   }
 
   if (hasMoved) {
     camera.x += clientX - lastTouch.x;
     camera.y += clientY - lastTouch.y;
+
     lastTouch = { x: clientX, y: clientY };
+
     draw();
   }
 }
 
+// Строительство
 function handleEnd(e) {
   if (!isDragging) return;
+
   isDragging = false;
 
-  if (!hasMoved && !buildMode) {
+  if (hasMoved) return;
+
+  if (!buildMode) {
     handleMapTap(e);
+    return;
   }
 
-  if (!hasMoved && buildMode) {
-    const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-    const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+  const clientX = e.changedTouches
+    ? e.changedTouches[0].clientX : e.clientX;
 
-    const t = screenToTile(clientX, clientY);
-    const mapX = t.x;
-    const mapY = t.y;
+  const clientY = e.changedTouches
+    ? e.changedTouches[0].clientY : e.clientY;
 
-    if (mapX >= 0 && mapX < MAP_WIDTH && mapY >= 0 && mapY < MAP_HEIGHT) {
-      if (mapData[mapY][mapX] !== 'water') {
-        if (trees.some(t => t.x === mapX && t.y === mapY)) {
-          statusText.innerText = 'Здесь растёт дерево';
-          statusText.style.opacity = 1;
-          setTimeout(() => statusText.style.opacity = 0, 2000);
-        } else if (!buildings.some(b => b.x === mapX && b.y === mapY)) {
-          const missing = getMissingResources(buildMode);
-          if (missing.length > 0) {
-            clearBuildMode();
-            statusText.innerText = 'Не хватает: ' + missing.join(', ');
-            statusText.style.opacity = 1;
-            setTimeout(() => statusText.style.opacity = 0, 2000);
-            return;
-          }
+  const t = screenToTile(clientX, clientY);
 
-          const cost = BUILDINGS[buildMode].cost;
-          for (const key in cost) resources[key] -= cost[key];
-          updateResourcesUI();
+  const mapX = t.x;
+  const mapY = t.y;
 
-          const builtType = buildMode;
-          buildings.push({ x: mapX, y: mapY, type: builtType });
-          draw();
+  if (
+    mapX < 0 || mapX >= MAP_WIDTH ||
+    mapY < 0 || mapY >= MAP_HEIGHT
+  ) return;
 
-          clearBuildMode();
-          statusText.innerText = BUILDINGS[builtType].built;
-          statusText.style.opacity = 1;
-          setTimeout(() => statusText.style.opacity = 0, 2000);
-        }
-      }
-    }
+  if (mapData[mapY][mapX] === 'water') {
+    notify('Нельзя строить на воде');
+    return;
   }
+
+  if (trees.some(t => t.x === mapX && t.y === mapY)) {
+    notify('Здесь растёт дерево');
+    return;
+  }
+
+  if (buildings.some(b => b.x === mapX && b.y === mapY)) {
+    notify('Здесь уже есть здание');
+    return;
+  }
+
+  if (workers.some(w =>
+    (w.x === mapX && w.y === mapY) ||
+    (w.path.length &&
+     w.path[0].x === mapX &&
+     w.path[0].y === mapY)
+  )) {
+    notify('Здесь находится лесник');
+    return;
+  }
+
+  const missing = getMissingResources(buildMode);
+
+  if (missing.length > 0) {
+    clearBuildMode();
+    notify('Не хватает: ' + missing.join(', '));
+    return;
+  }
+
+  const cost = BUILDINGS[buildMode].cost;
+
+  for (const key in cost) {
+    resources[key] -= cost[key];
+  }
+
+  updateResourcesUI();
+
+  const builtType = buildMode;
+
+  buildings.push({
+    x: mapX,
+    y: mapY,
+    type: builtType
+  });
+
+  clearBuildMode();
+
+  for (const w of workers) {
+    w.retryAt = 0;
+  }
+
+  notify(BUILDINGS[builtType].built);
+
+  draw();
 }
 
 canvas.addEventListener('mousedown', handleStart);
 window.addEventListener('mousemove', handleMove);
 window.addEventListener('mouseup', handleEnd);
 
-canvas.addEventListener('touchstart', handleStart, { passive: false });
-canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleMove(e); }, { passive: false });
-canvas.addEventListener('touchend', (e) => { e.preventDefault(); handleEnd(e); }, { passive: false });
-canvas.addEventListener('touchcancel', () => { isDragging = false; });
+canvas.addEventListener(
+  'touchstart',
+  handleStart,
+  { passive: false }
+);
 
-['gesturestart', 'gesturechange', 'gestureend'].forEach(name => {
-  document.addEventListener(name, (e) => e.preventDefault());
+canvas.addEventListener(
+  'touchmove',
+  e => {
+    e.preventDefault();
+    handleMove(e);
+  },
+  { passive: false }
+);
+
+canvas.addEventListener(
+  'touchend',
+  e => {
+    e.preventDefault();
+    handleEnd(e);
+  },
+  { passive: false }
+);
+
+canvas.addEventListener('touchcancel', () => {
+  isDragging = false;
 });
 
+['gesturestart', 'gesturechange', 'gestureend'].forEach(name => {
+  document.addEventListener(name, e => e.preventDefault());
+});
+
+// Масштабирование
 const zoomInBtn = document.getElementById('zoom-in');
 const zoomOutBtn = document.getElementById('zoom-out');
 
 function changeZoom(step) {
   const oldZoom = zoom;
-  zoom = Math.round(Math.max(ZOOM_MIN, Math.min(zoom + step, ZOOM_MAX)) * 10) / 10;
+
+  zoom = Math.round(
+    Math.max(ZOOM_MIN, Math.min(zoom + step, ZOOM_MAX)) * 10
+  ) / 10;
 
   const cx = W / 2;
   const cy = H / 2;
+
   camera.x = cx - (cx - camera.x) * (zoom / oldZoom);
   camera.y = cy - (cy - camera.y) * (zoom / oldZoom);
+
   draw();
 }
 
 zoomInBtn.addEventListener('click', () => changeZoom(0.1));
 zoomOutBtn.addEventListener('click', () => changeZoom(-0.1));
 
+// Экономика зданий
 function updateEconomy() {
   let changed = false;
+
   for (const b of buildings) {
     const income = BUILDINGS[b.type].income;
+
     if (!income) continue;
-    for (const key in income) resources[key] += income[key];
+
+    for (const key in income) {
+      resources[key] += income[key];
+    }
+
     changed = true;
   }
+
   if (changed) updateResourcesUI();
 }
 
 setInterval(updateEconomy, 1000);
 
-// ---- АЛГОРИТМ ПОИСКА ПУТИ (A*) ----
-function findPath(startX, startY, targetX, targetY) {
-  if (targetX < 0 || targetX >= MAP_WIDTH || targetY < 0 || targetY >= MAP_HEIGHT) return null;
+// Поиск маршрута к ближайшему доступному объекту
+const DIRECTIONS = [
+  { x: 0, y: -1 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+  { x: 1, y: 0 }
+];
 
-  let openList = [];
-  let closedList = new Set();
+function routeToObject(worker, objects) {
+  if (!objects.length) return null;
 
-  openList.push({ x: startX, y: startY, g: 0, h: 0, f: 0, parent: null });
-  let maxIterations = 1000; 
+  const goals = new Map();
 
-  while (openList.length > 0 && maxIterations > 0) {
-    maxIterations--;
+  for (const object of objects) {
+    for (const d of DIRECTIONS) {
+      const x = object.x + d.x;
+      const y = object.y + d.y;
 
-    let lowestIndex = 0;
-    for (let i = 0; i < openList.length; i++) {
-      if (openList[i].f < openList[lowestIndex].f) lowestIndex = i;
-    }
+      if (!isWalkable(x, y)) continue;
 
-    let currentNode = openList[lowestIndex];
+      const key = x + ',' + y;
 
-    if (currentNode.x === targetX && currentNode.y === targetY) {
-      let path = [];
-      let curr = currentNode;
-      while (curr) {
-        path.push({ x: curr.x, y: curr.y });
-        curr = curr.parent;
-      }
-      return path.reverse();
-    }
-
-    openList.splice(lowestIndex, 1);
-    closedList.add(currentNode.x + ',' + currentNode.y);
-
-    const neighbors = [
-      { x: currentNode.x, y: currentNode.y - 1 },
-      { x: currentNode.x, y: currentNode.y + 1 },
-      { x: currentNode.x - 1, y: currentNode.y },
-      { x: currentNode.x + 1, y: currentNode.y }
-    ];
-
-    for (let neighbor of neighbors) {
-      if (neighbor.x < 0 || neighbor.x >= MAP_WIDTH || neighbor.y < 0 || neighbor.y >= MAP_HEIGHT) continue;
-      if (closedList.has(neighbor.x + ',' + neighbor.y)) continue;
-
-      const isTarget = (neighbor.x === targetX && neighbor.y === targetY);
-      if (!isTarget) {
-        if (mapData[neighbor.y][neighbor.x] !== 'grass') continue;
-        if (trees.some(t => t.x === neighbor.x && t.y === neighbor.y)) continue;
-        if (buildings.some(b => b.x === neighbor.x && b.y === neighbor.y)) continue;
-        if (workers.some(w => w.x === neighbor.x && w.y === neighbor.y)) continue; 
-      }
-
-      let gScore = currentNode.g + 1;
-      let hScore = Math.abs(neighbor.x - targetX) + Math.abs(neighbor.y - targetY);
-      let fScore = gScore + hScore;
-
-      let existingNode = openList.find(n => n.x === neighbor.x && n.y === neighbor.y);
-      
-      if (existingNode) {
-        if (gScore < existingNode.g) {
-          existingNode.g = gScore;
-          existingNode.f = fScore;
-          existingNode.parent = currentNode;
-        }
-      } else {
-        openList.push({
-          x: neighbor.x,
-          y: neighbor.y,
-          g: gScore,
-          h: hScore,
-          f: fScore,
-          parent: currentNode
-        });
+      if (!goals.has(key)) {
+        goals.set(key, object);
       }
     }
   }
+
+  if (!goals.size) return null;
+
+  const start = {
+    x: worker.x,
+    y: worker.y,
+    parent: null
+  };
+
+  const queue = [start];
+
+  const visited = new Set([
+    start.x + ',' + start.y
+  ]);
+
+  let index = 0;
+
+  while (index < queue.length) {
+    const current = queue[index++];
+    const key = current.x + ',' + current.y;
+
+    if (goals.has(key)) {
+      const path = [];
+      let node = current;
+
+      while (node.parent) {
+        path.push({ x: node.x, y: node.y });
+        node = node.parent;
+      }
+
+      path.reverse();
+
+      return {
+        object: goals.get(key),
+        path
+      };
+    }
+
+    for (const d of DIRECTIONS) {
+      const x = current.x + d.x;
+      const y = current.y + d.y;
+      const nextKey = x + ',' + y;
+
+      if (visited.has(nextKey)) continue;
+      if (!isWalkable(x, y)) continue;
+
+      visited.add(nextKey);
+
+      queue.push({
+        x,
+        y,
+        parent: current
+      });
+    }
+  }
+
   return null;
 }
 
-// ---- ПОИСК БЛИЖАЙШЕГО ДЕРЕВА ----
-function findNearestTree(worker) {
-  let nearest = null;
-  let minDist = Infinity;
+function isAdjacent(worker, target) {
+  if (!target) return false;
 
-  for (let t of trees) {
-    const dist = Math.abs(t.x - worker.x) + Math.abs(t.y - worker.y);
-    if (dist < minDist) {
-      minDist = dist;
-      nearest = t;
-    }
-  }
-  return nearest;
+  return (
+    Math.abs(worker.x - target.x) +
+    Math.abs(worker.y - target.y)
+  ) === 1;
 }
 
-// ---- ИГРОВОЙ ЦИКЛ ----
+function resetTarget(worker) {
+  worker.target = null;
+  worker.path = [];
+  worker.choppingProgress = 0;
+}
+
+// Передвижение лесника
+function moveWorker(worker, dt) {
+  if (!worker.path.length) return false;
+
+  const nextStep = worker.path[0];
+
+  if (!isWalkable(nextStep.x, nextStep.y)) {
+    worker.px = worker.x * TILE_SIZE;
+    worker.py = worker.y * TILE_SIZE;
+    resetTarget(worker);
+    return true;
+  }
+
+  const targetPx = nextStep.x * TILE_SIZE;
+  const targetPy = nextStep.y * TILE_SIZE;
+  const speed = WORKER_SPEED * dt;
+
+  const dx = targetPx - worker.px;
+  const dy = targetPy - worker.py;
+
+  worker.px += Math.sign(dx) * Math.min(Math.abs(dx), speed);
+  worker.py += Math.sign(dy) * Math.min(Math.abs(dy), speed);
+
+  if (
+    worker.px === targetPx &&
+    worker.py === targetPy
+  ) {
+    worker.x = nextStep.x;
+    worker.y = nextStep.y;
+    worker.path.shift();
+  }
+
+  return true;
+}
+
+// Полноценный рабочий цикл лесника
+function updateLumberjack(w, dt, currentTime, mills) {
+
+  // Если лесник уже движется
+  if (w.path.length > 0) {
+    return moveWorker(w, dt);
+  }
+
+  // Доставка бревна
+  if (w.carryingWood > 0) {
+
+    // Начисляем древесину только рядом с лесопилкой
+    if (
+      w.target &&
+      mills.includes(w.target) &&
+      isAdjacent(w, w.target)
+    ) {
+      resources.wood += WOOD_PER_DELIVERY;
+
+      w.carryingWood = 0;
+      w.retryAt = 0;
+
+      resetTarget(w);
+      updateResourcesUI();
+
+      if (!buildMode) {
+        notify('🪵 +' + WOOD_PER_DELIVERY + ' древесины');
+      }
+
+      return true;
+    }
+
+    // Поиск ближайшей доступной лесопилки
+    if (currentTime < w.retryAt) return false;
+
+    const route = routeToObject(w, mills);
+
+    if (!route) {
+      w.retryAt = currentTime + 1000;
+      return false;
+    }
+
+    w.target = route.object;
+    w.path = route.path;
+    w.retryAt = 0;
+
+    return true;
+  }
+
+  // Без лесопилки лесник ожидает
+  if (mills.length === 0) {
+    resetTarget(w);
+    return false;
+  }
+
+  // Поиск дерева
+  if (
+    !w.target ||
+    !trees.includes(w.target) ||
+    !isAdjacent(w, w.target)
+  ) {
+    resetTarget(w);
+
+    if (currentTime < w.retryAt) return false;
+
+    const route = routeToObject(w, trees);
+
+    if (!route) {
+      w.retryAt = currentTime + 1000;
+      return false;
+    }
+
+    w.target = route.object;
+    w.path = route.path;
+    w.retryAt = 0;
+
+    if (w.path.length > 0) return true;
+  }
+
+  // Рубка дерева
+  w.choppingProgress += dt;
+
+  if (w.choppingProgress >= CHOP_SECONDS) {
+    const tree = w.target;
+
+    if (!trees.includes(tree) || tree.hp <= 0) {
+      resetTarget(w);
+      return true;
+    }
+
+    tree.hp -= 1;
+
+    // Одно дерево даёт три бревна
+    if (tree.hp <= 0) {
+      trees = trees.filter(t => t !== tree);
+    }
+
+    w.carryingWood = 1;
+    w.retryAt = 0;
+
+    resetTarget(w);
+
+    // После рубки лесник отправится на лесопилку
+  }
+
+  return true;
+}
+
+// Основной игровой цикл
 let lastTime = performance.now();
 
 function gameLoop(currentTime) {
-  const dt = (currentTime - lastTime) / 1000;
+  const dt = Math.max(
+    0,
+    Math.min((currentTime - lastTime) / 1000, 0.25)
+  );
+
   lastTime = currentTime;
 
   let needRedraw = false;
 
-  for (let w of workers) {
-    // Если лесник несет дерево (заглушка для будущего)
-    if (w.carryingWood > 0) {
-      // Пока он просто стоит с деревом (в будущем пойдет на лесопилку)
-      continue; 
-    }
+  const mills = buildings.filter(
+    b => b.type === 'lumbermill'
+  );
 
-    // Если нет цели — ищем дерево
-    if (!w.target) {
-      if (w.role === 'lumberjack') {
-        const tree = findNearestTree(w);
-        if (tree) {
-          w.target = tree;
-          // Идем к соседней клетке с деревом, а не на само дерево
-          const path = findPath(w.x, w.y, tree.x, tree.y);
-          if (path) {
-            // Удаляем последний шаг (клетку с деревом), чтобы лесник встал рядом
-            if (path.length > 1) path.pop();
-            w.path = path;
-          }
-        }
-      }
-    }
+  for (const w of workers) {
+    if (w.role !== 'lumberjack') continue;
 
-    // Движение по пути
-    if (w.path && w.path.length > 0) {
-      const nextStep = w.path.length > 1 ? w.path[1] : w.path[0];
-      const targetPx = nextStep.x * TILE_SIZE;
-      const targetPy = nextStep.y * TILE_SIZE;
-
-      const speed = 150 * dt; 
-
-      if (w.px < targetPx) w.px = Math.min(w.px + speed, targetPx);
-      else if (w.px > targetPx) w.px = Math.max(w.px - speed, targetPx);
-      
-      if (w.py < targetPy) w.py = Math.min(w.py + speed, targetPy);
-      else if (w.py > targetPy) w.py = Math.max(w.py - speed, targetPy);
-
-      if (w.px === targetPx && w.py === targetPy) {
-        w.x = nextStep.x;
-        w.y = nextStep.y;
-        w.path.shift();
-      }
+    if (updateLumberjack(w, dt, currentTime, mills)) {
       needRedraw = true;
-    } 
-    // Если дошел до конца пути и есть цель — начинаем рубить
-    else if (w.target && (!w.path || w.path.length === 0)) {
-      // Проверяем, рядом ли мы с деревом
-      const distToTree = Math.abs(w.x - w.target.x) + Math.abs(w.y - w.target.y);
-      
-      if (distToTree <= 1) {
-        // Рубим дерево
-        w.choppingProgress += dt;
-        if (w.choppingProgress >= 30) { // 30 секунд на 1 бревно
-          // Забираем 1 бревно
-          w.carryingWood = 1;
-          w.choppingProgress = 0;
-          
-          // Уменьшаем прочность дерева
-          w.target.hp -= 1;
-          
-          // Если дерево срублено полностью — удаляем его
-          if (w.target.hp <= 0) {
-            trees = trees.filter(t => t !== w.target);
-          }
-          
-          w.target = null; // Сбрасываем цель
-          statusText.innerText = 'Лесник срубил дерево и несет его!';
-          statusText.style.opacity = 1;
-          setTimeout(() => statusText.style.opacity = 0, 2000);
-        }
-        needRedraw = true;
-      }
     }
   }
 
-  if (needRedraw) {
-    draw();
-  }
+  if (needRedraw) draw();
 
   requestAnimationFrame(gameLoop);
 }
 
+// Запуск игры
 initMap();
 initTrees();
 updateResourcesUI();
 resize();
+
 requestAnimationFrame(gameLoop);
 </script>
 </body>
