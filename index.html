@@ -232,9 +232,14 @@ function handleEnd(e) {
     const rawX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
     const rawY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
     
-    // ИСПРАВЛЕНИЕ: Вычитаем камеру ДО деления на зум
-    const worldX = (rawX - camera.x) / zoom;
-    const worldY = (rawY - camera.y) / zoom;
+    // ТОЧНОЕ ОПРЕДЕЛЕНИЕ КООРДИНАТ
+    const rect = canvas.getBoundingClientRect();
+    const canvasX = rawX - rect.left;
+    const canvasY = rawY - rect.top;
+
+    // Считаем клетку
+    const worldX = (canvasX - camera.x) / zoom;
+    const worldY = (canvasY - camera.y) / zoom;
 
     const mapX = Math.floor(worldX / BASE_TILE_SIZE);
     const mapY = Math.floor(worldY / BASE_TILE_SIZE);
