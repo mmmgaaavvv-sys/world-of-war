@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>World of War - Шаг 1: Карта</title>
+<title>World of War - Шаг 1.6: Зум</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
   body { background: #111; overflow: hidden; font-family: sans-serif; color: #fff; }
@@ -15,7 +15,36 @@
   #hint {
     position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
     background: rgba(0, 0, 0, 0.7); padding: 8px 16px; border-radius: 20px;
-    font-size: 14px; pointer-events: none;
+    font-size: 14px; pointer-events: none; transition: opacity 0.5s;
+  }
+
+  /* Кнопки масштаба (Тактический стиль) */
+  #zoom-controls {
+    position: absolute; bottom: 20px; right: 20px;
+    display: flex; flex-direction: column; gap: 12px; z-index: 10;
+  }
+  
+  #zoom-controls button {
+    width: 54px; height: 54px;
+    border-radius: 12px; 
+    background: linear-gradient(145deg, #2a332a, #1a211a); 
+    border: 2px solid #5c7a5c; 
+    color: #8bdc8b;
+    font-size: 28px; 
+    font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; 
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+    transition: all 0.1s ease;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  
+  #zoom-controls button:active { 
+    background: #3a4a3a;
+    border-color: #8bdc8b;
+    transform: scale(0.92);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.5);
   }
 </style>
 </head>
@@ -24,20 +53,28 @@
 <div id="hint">Зажмите и тяните, чтобы двигать карту</div>
 <canvas id="gameCanvas"></canvas>
 
+<div id="zoom-controls">
+  <button id="zoom-in">+</button>
+  <button id="zoom-out">−</button>
+</div>
+
 <script>
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 let W, H;
-const TILE_SIZE = 64; // Размер одной клетки (квадрата)
+// Размеры тайла вынесены в переменные, теперь они будут меняться
+let TILE_SIZE = 64; 
+const BASE_TILE_SIZE = 64; 
 const MAP_WIDTH = 20;  
 const MAP_HEIGHT = 20;
 
-// Камера (смещение по X и Y)
+// Камера и Масштаб
 let camera = { x: 0, y: 0 };
+let zoom = 1.0; // 1.0 - обычный масштаб
+
 let mapData = [];
 
-// Функция для изменения размера экрана
 function resize() {
   W = canvas.width = window.innerWidth;
   H = canvas.height = window.innerHeight;
@@ -45,12 +82,10 @@ function resize() {
 }
 window.addEventListener('resize', resize);
 
-// Функция создания карты
 function initMap() {
   for (let y = 0; y < MAP_HEIGHT; y++) {
     let row = [];
     for (let x = 0; x < MAP_WIDTH; x++) {
-      // По краям вода, в центре трава
       if (x === 0 || x === MAP_WIDTH - 1 || y === 0 || y === MAP_HEIGHT - 1) {
         row.push('water');
       } else {
@@ -61,33 +96,32 @@ function initMap() {
   }
 }
 
-// Функция отрисовки (вызывается постоянно)
 function draw() {
-  // Очищаем экран (черный фон)
   ctx.fillStyle = '#1a1a1a';
   ctx.fillRect(0, 0, W, H);
 
-  // Сохраняем состояние и применяем сдвиг камеры
   ctx.save();
+  // Применяем масштаб и сдвиг камеры
   ctx.translate(camera.x, camera.y);
+  ctx.scale(zoom, zoom);
+
+  // Размер тайла зависит от зума
+  TILE_SIZE = BASE_TILE_SIZE * zoom;
 
   // Рисуем карту
   for (let y = 0; y < MAP_HEIGHT; y++) {
     for (let x = 0; x < MAP_WIDTH; x++) {
       const tile = mapData[y][x];
+      // Координаты теперь считаются с учетом текущего размера тайла
       const px = x * TILE_SIZE;
       const py = y * TILE_SIZE;
 
-      // Выбираем цвет для клетки
       if (tile === 'grass') {
-        // Шахматный эффект для травы (чтобы видеть сетку)
         ctx.fillStyle = (x + y) % 2 === 0 ? '#4a5a3a' : '#425232'; 
       } else {
-        // Вода
         ctx.fillStyle = (x + y) % 2 === 0 ? '#1e3a5f' : '#1b3456';
       }
       
-      // Рисуем квадрат
       ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
     }
   }
@@ -99,7 +133,6 @@ function draw() {
 let isDragging = false;
 let lastTouch = { x: 0, y: 0 };
 
-// Мышь для компьютера
 canvas.addEventListener('mousedown', (e) => {
   isDragging = true;
   lastTouch = { x: e.clientX, y: e.clientY };
@@ -114,14 +147,12 @@ window.addEventListener('mousemove', (e) => {
 });
 window.addEventListener('mouseup', () => isDragging = false);
 
-// Тач для телефона
 canvas.addEventListener('touchstart', (e) => {
   isDragging = true;
   lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
 }, {passive: false});
-
 canvas.addEventListener('touchmove', (e) => {
-  e.preventDefault(); // Отключаем прокрутку страницы
+  e.preventDefault(); 
   if (isDragging) {
     camera.x += e.touches[0].clientX - lastTouch.x;
     camera.y += e.touches[0].clientY - lastTouch.y;
@@ -129,8 +160,37 @@ canvas.addEventListener('touchmove', (e) => {
     draw();
   }
 }, {passive: false});
-
 canvas.addEventListener('touchend', () => isDragging = false);
+
+// ---- Логика масштаба (Зум) ----
+const zoomInBtn = document.getElementById('zoom-in');
+const zoomOutBtn = document.getElementById('zoom-out');
+
+function changeZoom(factor) {
+  const oldZoom = zoom;
+  zoom *= factor;
+  
+  // Ограничиваем масштаб (от 0.5 до 2.0)
+  zoom = Math.max(0.5, Math.min(zoom, 2.0));
+
+  // Корректируем камеру относительно центра экрана
+  const centerX = W / 2;
+  const centerY = H / 2;
+  
+  camera.x = centerX - (centerX - camera.x) * (zoom / oldZoom);
+  camera.y = centerY - (centerY - camera.y) * (zoom / oldZoom);
+
+  draw();
+}
+
+zoomInBtn.addEventListener('click', () => changeZoom(1.2)); // Приблизить
+zoomOutBtn.addEventListener('click', () => changeZoom(0.8)); // Отдалить
+
+// Скрываем подсказку через 3 секунды
+setTimeout(() => {
+  const hint = document.getElementById('hint');
+  if(hint) hint.style.opacity = 0;
+}, 3000);
 
 // Запуск
 initMap();
