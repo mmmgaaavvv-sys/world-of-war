@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<title>World of War - Шаг 6: Поиск пути</title>
+<title>World of War - Шаг 6: Движение рабочих</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; -webkit-tap-highlight-color: transparent; }
   html, body { width: 100%; height: 100%; overscroll-behavior: none; }
@@ -280,7 +280,8 @@ function draw() {
   ctx.font = '28px sans-serif';
   ctx.fillStyle = '#fff';
   for (let w of workers) {
-    ctx.fillText('👷', w.x * TILE_SIZE + TILE_SIZE / 2, w.y * TILE_SIZE + TILE_SIZE / 2);
+    // Используем точные пиксели (px, py) для плавного движения
+    ctx.fillText('👷', w.px + TILE_SIZE / 2, w.py + TILE_SIZE / 2);
   }
 
   ctx.restore();
@@ -381,7 +382,17 @@ btnHire.addEventListener('click', () => {
     for (const key in WORKER_COST) resources[key] -= WORKER_COST[key];
     updateResourcesUI();
     const p = findSpawnTile(selectedBuilding);
-    workers.push({ x: p.x, y: p.y });
+    
+    // ДОБАВЛЯЕМ РАБОЧЕГО С НОВЫМИ СВОЙСТВАМИ
+    workers.push({ 
+      x: p.x, 
+      y: p.y, 
+      px: p.x * TILE_SIZE, 
+      py: p.y * TILE_SIZE, 
+      target: null, 
+      path: [] 
+    });
+    
     statusText.innerText = 'Работник нанят!';
     draw();
   }
@@ -602,10 +613,78 @@ function findPath(startX, startY, targetX, targetY) {
   return null;
 }
 
+// ---- ПОИСК БЛИЖАЙШЕГО ДЕРЕВА ----
+function findNearestTree(worker) {
+  let nearest = null;
+  let minDist = Infinity;
+
+  for (let t of trees) {
+    const dist = Math.abs(t.x - worker.x) + Math.abs(t.y - worker.y);
+    if (dist < minDist) {
+      minDist = dist;
+      nearest = t;
+    }
+  }
+  return nearest;
+}
+
+// ---- ИГРОВОЙ ЦИКЛ (Движение) ----
+let lastTime = performance.now();
+
+function gameLoop(currentTime) {
+  const dt = (currentTime - lastTime) / 1000;
+  lastTime = currentTime;
+
+  let needRedraw = false;
+
+  for (let w of workers) {
+    // Если нет цели — ищем дерево
+    if (!w.target) {
+      const tree = findNearestTree(w);
+      if (tree) {
+        w.target = tree;
+        const path = findPath(w.x, w.y, tree.x, tree.y);
+        if (path) {
+          w.path = path;
+        }
+      }
+    }
+
+    // Движение по пути
+    if (w.path && w.path.length > 0) {
+      const nextStep = w.path.length > 1 ? w.path[1] : w.path[0];
+      const targetPx = nextStep.x * TILE_SIZE;
+      const targetPy = nextStep.y * TILE_SIZE;
+
+      const speed = 150 * dt; 
+
+      if (w.px < targetPx) w.px = Math.min(w.px + speed, targetPx);
+      else if (w.px > targetPx) w.px = Math.max(w.px - speed, targetPx);
+      
+      if (w.py < targetPy) w.py = Math.min(w.py + speed, targetPy);
+      else if (w.py > targetPy) w.py = Math.max(w.py - speed, targetPy);
+
+      if (w.px === targetPx && w.py === targetPy) {
+        w.x = nextStep.x;
+        w.y = nextStep.y;
+        w.path.shift();
+      }
+      needRedraw = true;
+    }
+  }
+
+  if (needRedraw) {
+    draw();
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
 initMap();
 initTrees();
 updateResourcesUI();
 resize();
+requestAnimationFrame(gameLoop);
 </script>
 </body>
 </html>
