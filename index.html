@@ -3,12 +3,11 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>World of War - Шаг 2: Строительство</title>
+<title>World of War - Шаг 3: Экономика</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; }
   body { background: #111; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; user-select: none; }
   
-  /* Холст для игры */
   #gameCanvas { display: block; width: 100vw; height: 100vh; }
   
   /* Верхняя панель ресурсов */
@@ -27,7 +26,6 @@
     overflow-x: auto;
   }
   
-  /* Кнопки строительства */
   .build-btn {
     background: #2a332a; border: 2px solid #5a6a5a; border-radius: 8px;
     color: #a0b0a0; width: 65px; height: 65px; margin-right: 10px;
@@ -38,9 +36,8 @@
   .build-btn.active { background: #4a6a4a; border-color: #8bdc8b; color: #fff; }
   .build-icon { font-size: 22px; margin-bottom: 4px; }
 
-  /* Кнопки масштаба (Тактический стиль) */
   #zoom-controls {
-    position: absolute; bottom: 90px; right: 20px; /* Подняли выше панели */
+    position: absolute; bottom: 90px; right: 20px;
     display: flex; flex-direction: column; gap: 12px; z-index: 10;
   }
   #zoom-controls button {
@@ -56,7 +53,6 @@
     background: #3a4a3a; border-color: #8bdc8b; transform: scale(0.92);
   }
 
-  /* Всплывающая подсказка */
   #status-text {
     position: absolute; top: 50px; left: 50%; transform: translateX(-50%);
     background: rgba(0,0,0,0.8); padding: 6px 16px; border-radius: 15px;
@@ -67,9 +63,9 @@
 <body>
 
 <div id="ui-top">
-  <span>🪵 Дерево: 500</span>
-  <span>🍖 Еда: 500</span>
-  <span>🪙 Золото: 100</span>
+  <span>🪵 Дерево: <span id="res-wood">500</span></span>
+  <span>🍖 Еда: <span id="res-food">500</span></span>
+  <span>🪙 Золото: <span id="res-gold">100</span></span>
 </div>
 
 <div id="status-text">Выберите здание для постройки</div>
@@ -101,9 +97,13 @@ const MAP_HEIGHT = 20;
 let camera = { x: 0, y: 0 };
 let zoom = 1.0; 
 let mapData = [];
-let buildings = []; // Массив для зданий
+let buildings = []; 
 
-let buildMode = null; // Режим строительства
+// Экономика
+let resources = { wood: 500, food: 500, gold: 100 };
+const goldIncomePerSecond = 2; 
+
+let buildMode = null; 
 const btnBlockpost = document.getElementById('btn-blockpost');
 const statusText = document.getElementById('status-text');
 
@@ -158,26 +158,27 @@ function draw() {
     const px = b.x * TILE_SIZE;
     const py = b.y * TILE_SIZE;
     
-    // Основа здания
     ctx.fillStyle = '#888';
     ctx.fillRect(px + 4*zoom, py + 4*zoom, TILE_SIZE - 8*zoom, TILE_SIZE - 8*zoom);
     
-    // Внутренняя часть
     ctx.fillStyle = '#555';
     ctx.fillRect(px + 8*zoom, py + 8*zoom, TILE_SIZE - 16*zoom, TILE_SIZE - 16*zoom);
     
-    // Иконка
     ctx.fillStyle = '#fff';
     ctx.font = `${20 * zoom}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('🛡️', px + TILE_SIZE/2, py + TILE_SIZE/2);
+
+    // Показываем доход от здания
+    ctx.fillStyle = '#8bdc8b';
+    ctx.font = `bold ${14 * zoom}px sans-serif`;
+    ctx.fillText(`+${goldIncomePerSecond} 🪙`, px + TILE_SIZE/2, py - 5*zoom);
   }
 
   ctx.restore();
 }
 
-// ---- Логика выбора здания ----
 btnBlockpost.addEventListener('click', () => {
   if (buildMode === 'blockpost') {
     buildMode = null;
@@ -192,7 +193,6 @@ btnBlockpost.addEventListener('click', () => {
   }
 });
 
-// ---- Управление камерой и кликами ----
 let isDragging = false;
 let hasMoved = false;
 let lastTouch = { x: 0, y: 0 };
@@ -229,11 +229,15 @@ function handleEnd(e) {
   isDragging = false;
 
   if (!hasMoved && buildMode) {
-    const clientX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
-    const clientY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
+    const rawX = e.changedTouches ? e.changedTouches[0].clientX : e.clientX;
+    const rawY = e.changedTouches ? e.changedTouches[0].clientY : e.clientY;
     
-    const mapX = Math.floor((clientX - camera.x) / TILE_SIZE);
-    const mapY = Math.floor((clientY - camera.y) / TILE_SIZE);
+    // ИСПРАВЛЕНИЕ: Вычитаем камеру ДО деления на зум
+    const worldX = (rawX - camera.x) / zoom;
+    const worldY = (rawY - camera.y) / zoom;
+
+    const mapX = Math.floor(worldX / BASE_TILE_SIZE);
+    const mapY = Math.floor(worldY / BASE_TILE_SIZE);
 
     if (mapX >= 0 && mapX < MAP_WIDTH && mapY >= 0 && mapY < MAP_HEIGHT) {
       if (mapData[mapY][mapX] !== 'water') {
@@ -251,7 +255,6 @@ function handleEnd(e) {
   }
 }
 
-// Привязка событий
 canvas.addEventListener('mousedown', handleStart);
 window.addEventListener('mousemove', handleMove);
 window.addEventListener('mouseup', handleEnd);
@@ -260,7 +263,6 @@ canvas.addEventListener('touchstart', handleStart, {passive: false});
 canvas.addEventListener('touchmove', (e) => { e.preventDefault(); handleMove(e); }, {passive: false});
 canvas.addEventListener('touchend', handleEnd);
 
-// ---- Логика масштаба ----
 const zoomInBtn = document.getElementById('zoom-in');
 const zoomOutBtn = document.getElementById('zoom-out');
 
@@ -278,6 +280,18 @@ function changeZoom(factor) {
 
 zoomInBtn.addEventListener('click', () => changeZoom(1.2));
 zoomOutBtn.addEventListener('click', () => changeZoom(0.8));
+
+// ---- Экономика (Таймер дохода) ----
+function updateEconomy() {
+  if (buildings.length > 0) {
+    const totalBlockposts = buildings.filter(b => b.type === 'blockpost').length;
+    resources.gold += totalBlockposts * goldIncomePerSecond;
+    
+    document.getElementById('res-gold').innerText = resources.gold;
+  }
+}
+
+setInterval(updateEconomy, 1000);
 
 // Запуск
 initMap();
