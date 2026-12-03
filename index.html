@@ -1,1892 +1,1134 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>World of War 0.3.3</title>
+<title>World of War 1.0.2</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#111;color:white;font:13px system-ui;overflow:hidden;user-select:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#101810;color:#eee;font:13px system-ui;overflow:hidden;user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
-#top,#bottom,#panel,#status,#zoom{position:fixed;background:#182318ed;border:1px solid #62745b;padding:8px;z-index:2}
-#top{top:0;width:100%;display:flex;gap:12px;overflow:auto;padding-top:max(8px,env(safe-area-inset-top))}
-#bottom{bottom:0;width:100%;display:flex;gap:6px;overflow:auto;padding-bottom:max(8px,env(safe-area-inset-bottom))}
-button{background:#344834;color:white;border:1px solid #8ca984;border-radius:8px;padding:10px;cursor:pointer}
-button.active{background:#65864d}
-button:disabled{opacity:.45}
-button.sell{background:#792f2f;border-color:#c36a6a;width:100%;margin-top:8px}
-#bottom button{min-width:80px;font-size:11px}
-#panel{bottom:90px;left:8px;border-radius:10px;max-width:78%;max-height:65vh;overflow:auto;line-height:1.6}
-#panel button{margin:2px 0}
-#status{top:48px;left:50%;transform:translateX(-50%);border-radius:12px;text-align:center;pointer-events:none;max-width:95%}
-#zoom{right:8px;bottom:90px;display:grid;gap:8px;border-radius:10px}
-#zoom button{font-size:24px}
-#modal{position:fixed;inset:0;background:#0009;z-index:10;display:grid;place-items:center;padding:20px}
-#dialog{background:#202c20;border:1px solid #8ca984;border-radius:14px;padding:20px;width:320px;max-width:100%;line-height:1.7}
-#dialog button{width:100%;margin-top:8px}
+button{color:#eee;background:#354536;border:1px solid #68785b;border-radius:6px;padding:10px;font:inherit;cursor:pointer;touch-action:manipulation;min-height:38px}
+button:active{background:#8b753c;transform:scale(.97)}
+button:disabled{opacity:.4}
+button.active{background:#8b753c;border-color:#e4cb83}
+button.danger{background:#743a32}
+#hud{position:fixed;top:0;left:0;right:0;background:#17241fee;border-bottom:1px solid #7a805f;padding:9px;display:flex;flex-wrap:wrap;gap:8px;z-index:3}
+#hud span{white-space:nowrap}
+#tools{position:fixed;top:92px;right:8px;display:grid;gap:5px;z-index:3}
+#tools button{min-width:40px}
+#bottom{position:fixed;bottom:0;left:0;right:0;background:#17241ff5;border-top:1px solid #93835b;z-index:3;padding:6px;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+#tabs,#items{display:flex;gap:5px;overflow:auto;scrollbar-width:none}
+#tabs{margin-bottom:6px}
+#tabs button{flex:1;white-space:nowrap}
+#items button{min-width:84px;font-size:11px;white-space:nowrap}
+#panel{position:fixed;bottom:115px;left:8px;max-width:76%;width:280px;max-height:48vh;overflow:auto;background:#19271ff2;border:1px solid #93835b;border-radius:9px;padding:10px;z-index:3;line-height:1.6}
+#panel button{margin:3px 3px 0 0}
+#panel h3{margin:0;color:#e4cf98}
+#notice{position:fixed;top:90px;left:8px;max-width:70%;padding:7px 10px;background:#17241fdf;border-radius:6px;pointer-events:none;z-index:4}
+#mini{position:fixed;right:8px;bottom:120px;width:86px;height:86px;border:1px solid #a49872;z-index:2}
+.overlay{position:fixed;inset:0;z-index:10;background:radial-gradient(ellipse at 50% 25%,#344b3a,#101a16 75%);display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+.menu{max-width:420px;width:100%;text-align:center}
+.menu h1{font:bold 42px Georgia,serif;letter-spacing:3px;color:#e6d19c;text-shadow:0 3px 0 #56452b;margin:12px 0}
+.menu p{color:#b8c4b4;line-height:1.6}
+.menu button{display:block;width:100%;margin:9px 0;padding:14px}
+.menu select{padding:10px;background:#243b2c;color:white;border:1px solid #889078;border-radius:6px;width:100%}
+.gold{color:#e6cf91}
+.muted{color:#acb8a8;font-size:11px}
+hr{border:0;border-top:1px solid #53604e}
+#confirmBox{z-index:30;background:#000b}
+#confirmBox .menu{background:#233329;border:1px solid #93835b;border-radius:12px;padding:20px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<canvas id="map"></canvas>
-<div id="top"></div>
-<div id="status"></div>
-<div id="bottom"></div>
-<div id="panel" hidden></div>
-<div id="zoom">
-<button id="plus">+</button>
-<button id="minus">−</button>
+<canvas id="world"></canvas>
+<div id="hud"></div>
+<div id="notice" hidden></div>
+<div id="tools">
+<button onclick="zoomBy(.15)">＋</button>
+<button onclick="zoomBy(-.15)">−</button>
+<button onclick="centerHQ()">⌂</button>
+<button id="speed" onclick="changeSpeed()">1×</button>
+<button id="pause" onclick="pauseGame()">Ⅱ</button>
+<button onclick="saveGame(true)">💾</button>
+<button onclick="openMenu()">☰</button>
 </div>
-<div id="modal" hidden>
-<div id="dialog">
-<b>Продажа здания</b>
-<div id="saleInfo"></div>
-<button class="sell" id="confirmSale">Подтвердить продажу</button>
-<button id="cancelSale">Отмена</button>
+<canvas id="mini" width="100" height="100"></canvas>
+<div id="panel" hidden></div>
+<div id="bottom"><div id="tabs"></div><div id="items"></div></div>
+<div id="menu" class="overlay">
+<div class="menu">
+<div class="gold">⚔</div>
+<h1>WORLD<br>OF WAR</h1>
+<div class="gold">VERSION 1.0.2</div>
+<p>Построй государство.<br>Создай армию. Завоюй мир.</p>
+<select id="difficulty">
+<option value="peaceful">Мирный режим</option>
+<option value="easy" selected>Лёгкий — 20 минут защиты</option>
+<option value="normal">Обычный — 12 минут защиты</option>
+<option value="hard">Сложный — 7 минут защиты</option>
+</select>
+<button onclick="requestNewGame()">Новая игра</button>
+<button id="continue" onclick="continueGame()">Продолжить</button>
+<button onclick="showHelp()">Как играть</button>
+<p class="muted">Одиночная стратегия • локальное сохранение</p>
+</div>
+</div>
+<div id="help" class="overlay" hidden>
+<div class="menu">
+<h2 class="gold">Путь к победе</h2>
+<p>1. Построй лагерь, лесопилку, ферму и склад.<br>
+2. Найми работников через лагерь.<br>
+3. Развивай штаб и исследуй технологии.<br>
+4. Построй казарму и найми армию.<br>
+5. Выбери бойца или всю армию и укажи цель.<br>
+6. Уничтожь вражеский штаб.</p>
+<p>В мирном режиме враг не наступает. В остальных режимах действует период защиты.</p>
+<p>Перетаскивай карту пальцем. Используй масштаб и мини-карту.</p>
+<button onclick="$('help').hidden=true">Назад</button>
+</div>
+</div>
+<div id="result" class="overlay" hidden>
+<div class="menu">
+<h1 id="resultTitle"></h1>
+<p id="resultText"></p>
+<button onclick="restartGame()">Играть заново</button>
+<button onclick="endResult()">Главное меню</button>
+</div>
+</div>
+<div id="confirmBox" class="overlay" hidden>
+<div class="menu">
+<h2 class="gold">Подтверждение</h2>
+<p id="confirmText"></p>
+<button id="yes">Подтвердить</button>
+<button onclick="closeConfirm()">Отмена</button>
 </div>
 </div>
 <script>
 'use strict';
-
-const $=id=>document.getElementById(id);
-const canvas=$('map'),ctx=canvas.getContext('2d');
-const T=64,N=20,SPEED=32;
-const CHOP_TIME=50,HUNTER_RELOAD=3;
-const HUNTER_RANGE=3,HUNTER_DAMAGE=5;
-const MINT_TIME=50,MINT_CAPACITY=2;
-const HQ_INCOME=2,HQ_INCOME_INTERVAL=5;
-let hqIncomeTimer=0;
-
-const resources={
- wood:1000,food:1000,coins:300,
- stone:1000,iron:1000
+const $=s=>document.getElementById(s);
+const canvas=$('world'),ctx=canvas.getContext('2d');
+const mini=$('mini'),mc=mini.getContext('2d');
+const N=36,T=48;
+const SAVE='wow_release_102';
+const I={wood:'🪵',food:'🍖',stone:'🪨',iron:'⛓',coins:'🪙'};
+const names={wood:'Дерево',food:'Еда',stone:'Камень',iron:'Железо',coins:'Монеты'};
+const D={
+peaceful:{first:Infinity,hire:90,wave:0,gap:Infinity,cap:10},
+easy:{first:1200,hire:90,wave:3,gap:300,cap:10},
+normal:{first:720,hire:60,wave:5,gap:180,cap:16},
+hard:{first:420,hire:35,wave:8,gap:120,cap:25}
 };
-
-const icons={
- wood:'🪵',food:'🍖',coins:'🪙',
- stone:'🪨',iron:'⛓️'
-};
-
-const resourceNames={
- wood:'Дерево',food:'Еда',coins:'Монеты',
- stone:'Камень',iron:'Железо'
-};
-
 const B={
- barracks:{
-  name:'Казарма',icon:'🪖',
-  cost:{wood:200,stone:100,iron:50,coins:30}
- },
- lumbermill:{
-  name:'Лесопилка',icon:'🪓',
-  cost:{wood:200,stone:150,iron:100,coins:70}
- },
- laborcamp:{
-  name:'Трудовой лагерь',icon:'⛺',
-  cost:{wood:100,stone:100,coins:30}
- },
- foodplant:{
-  name:'Производ. цех',icon:'🏭',
-  cost:{wood:250,stone:150,iron:100,coins:70}
- },
- warehouse:{
-  name:'Ресурсный склад',icon:'📦',
-  cost:{wood:250,stone:200,iron:100,coins:50}
- },
- mint:{
-  name:'Монетный двор',icon:'🏭',
-  cost:{wood:200,stone:150,iron:100,coins:70}
- },
- headquarters:{
-  name:'Главный штаб',icon:'🏛️',size:2
- },
- mine:{
-  name:'Шахта',icon:'⛏️',size:1
- }
+hq:{n:'Главный штаб',size:2,hp:1800,cat:'main'},
+camp:{n:'Трудовой лагерь',c:{wood:100,stone:100,coins:30},hp:350,cat:'economy'},
+mill:{n:'Лесопилка',c:{wood:200,stone:150,iron:100,coins:70},hp:400,cat:'economy'},
+warehouse:{n:'Ресурсный склад',c:{wood:250,stone:200,iron:100,coins:50},hp:500,cat:'economy'},
+plant:{n:'Производ. цех',c:{wood:250,stone:150,iron:100,coins:70},hp:400,cat:'economy'},
+farm:{n:'Ферма',c:{wood:120,stone:60,coins:20},hp:250,cat:'economy'},
+mint:{n:'Монетный двор',c:{wood:200,stone:150,iron:100,coins:70},hp:450,cat:'economy'},
+market:{n:'Рынок',c:{wood:150,stone:100,coins:40},hp:350,cat:'economy'},
+house:{n:'Жилой дом',c:{wood:100,stone:50,coins:15},hp:250,cat:'city'},
+academy:{n:'Академия',c:{wood:200,stone:150,coins:80},hp:400,cat:'city',level:2},
+road:{n:'Дорога',c:{stone:10},hp:100,cat:'city'},
+barracks:{n:'Казарма',c:{wood:200,stone:100,iron:50,coins:30},hp:600,cat:'army'},
+stable:{n:'Конюшня',c:{wood:200,stone:120,coins:80},hp:500,cat:'army',level:2},
+siege:{n:'Осадный цех',c:{wood:250,iron:150,coins:100},hp:500,cat:'army',level:3},
+wall:{n:'Стена',c:{stone:50},hp:850,cat:'army'},
+gate:{n:'Ворота',c:{wood:50,stone:80},hp:650,cat:'army'},
+tower:{n:'Башня',c:{wood:100,stone:150,coins:40},hp:700,cat:'army'}
 };
-
-const A={
- hare:{
-  name:'Заяц',icon:'🐇',hp:10,
-  speed:1,steps:3,pause:5,hurtPause:2.5,
-  food:30,coins:10,iron:30,count:8,respawn:180
- },
- deer:{
-  name:'Олень',icon:'🦌',hp:20,
-  speed:2,steps:5,pause:3,hurtPause:1.8,
-  food:50,coins:15,iron:50,count:5,respawn:300
- },
- boar:{
-  name:'Кабан',icon:'🐗',hp:25,
-  speed:3,steps:8,pause:4,hurtPause:2,
-  food:70,coins:20,iron:70,count:3,respawn:420
- }
-};
-
 const R={
- lumberjack:{
-  name:'Лесник',icon:'👷',
-  cost:{food:50,coins:5},
-  salary:{food:50,coins:10},
-  salaryInterval:3
- },
- hunter:{
-  name:'Охотник',icon:'🏹',
-  cost:{food:100,coins:25}
- },
- mason:{
-  name:'Каменщик',icon:'🪨',
-  cost:{food:100,coins:30},
-  salary:{food:70,coins:15},
-  salaryInterval:3,
-  time:50,amount:50,resource:'stone'
- },
- miner:{
-  name:'Рудокоп',icon:'⛏️',
-  cost:{food:100,coins:30},
-  salary:{food:70,coins:20},
-  salaryInterval:3,
-  time:75,amount:30,resource:'iron'
- },
- minter:{
-  name:'Чеканщик',icon:'👨‍🏭',
-  cost:{food:100,coins:25},
-  salary:{food:60,coins:20},
-  salaryInterval:3
- },
- treasurer:{
-  name:'Казначей',icon:'👤',
-  salary:{food:50,coins:10},
-  salaryInterval:3
- }
+wood:{n:'Лесник',c:{food:50,coins:5},salary:{food:50,coins:10},time:25,amount:30,dest:'mill',speed:1,loaded:1},
+stone:{n:'Каменщик',c:{food:100,coins:30},salary:{food:70,coins:15},time:35,amount:50,dest:'warehouse',speed:1,loaded:1/1.5},
+iron:{n:'Рудокоп',c:{food:100,coins:30},salary:{food:70,coins:20},time:40,amount:30,dest:'warehouse',speed:1/1.5,loaded:.5},
+hunter:{n:'Охотник',c:{food:100,coins:25},salary:{food:50,coins:15},time:3,dest:'plant',speed:.5,loaded:.5},
+farmer:{n:'Фермер',c:{food:60,coins:15},salary:{food:30,coins:8},time:25,amount:80,dest:'farm',speed:1,loaded:1},
+minter:{n:'Чеканщик',c:{food:100,coins:25},salary:{food:60,coins:20},time:50,dest:'mint',speed:.5,loaded:.5},
+treasurer:{n:'Казначей',salary:{food:50,coins:10},dest:'hq',speed:.5,loaded:.5}
 };
-
-const dirs=[
- [0,-1],[0,1],[-1,0],[1,0],
- [-1,-1],[1,-1],[-1,1],[1,1]
-];
-
-let buildings=[],trees=[],workers=[];
-let animals=[],respawns=[];
-let mode=null,selected=null,zoom=1;
-let camera={x:0,y:0};
-let W,H,dpr,clock=0,noticeUntil=0;
-let headquarters,saleTarget=null;
-
-const costText=c=>Object.entries(c)
- .map(([k,v])=>v+icons[k]).join(' ');
-
-const affordable=c=>Object.entries(c)
- .every(([k,v])=>resources[k]>=v);
-
-function hud(){
- $('top').innerHTML=Object.entries(resources)
- .map(([k,v])=>'<span title="'+resourceNames[k]+'">'+
- icons[k]+' '+v+'</span>').join('');
-}
-
+const U={
+sword:{n:'Мечник',hp:130,dmg:18,range:1.5,speed:1.3,c:{food:70,iron:30,coins:20},building:'barracks'},
+archer:{n:'Лучник',hp:80,dmg:14,range:5,speed:1.4,c:{food:60,wood:40,coins:25},building:'barracks'},
+horse:{n:'Всадник',hp:220,dmg:30,range:1.6,speed:2.4,c:{food:120,iron:60,coins:70},building:'stable'},
+ram:{n:'Таран',hp:350,dmg:80,range:1.5,speed:.7,c:{wood:150,iron:100,coins:90},building:'siege'}
+};
+const AN={
+hare:{hp:10,food:30,count:16,speed:1.6,respawn:90,n:'Заяц'},
+deer:{hp:20,food:50,count:14,speed:1.2,respawn:150,n:'Олень'},
+boar:{hp:25,food:70,count:10,speed:1,respawn:180,n:'Кабан'}
+};
+let G=null,selected=null,group=[],mode=null,tab='economy';
+let running=false,paused=false,speed=1,zoom=.85,cam={x:0,y:0};
+let W=0,H=0,dpr=1,last=0,uiTimer=0,saveTimer=0,noticeTime=0;
+let sound=false,audio=null,confirmAction=null,previousPause=false,drag=null;
+const dirs=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]];
+const rand=n=>Math.floor(Math.random()*n);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const byId=id=>G.buildings.find(b=>b.id===id);
+const id=()=>++G.seq;
+const textCost=c=>Object.entries(c||{}).map(([k,v])=>I[k]+v).join(' ');
+const own=type=>G.buildings.filter(b=>b.team===0&&b.type===type&&b.hp>0);
+const hq=()=>own('hq')[0];
+const campCount=b=>G.units.filter(u=>u.home===b.id&&u.hp>0).length;
+const capacity=()=>12+own('house').length*6+(hq()?.level||1)*3;
+const population=()=>G.units.filter(u=>u.team===0&&u.hp>0&&u.role!=='treasurer').length;
+const limit=k=>k==='coins'?999999:2000+own('warehouse').length*1500;
+const activeBuildings=type=>own(type).filter(b=>!b.build);
 function pay(c){
- if(!affordable(c))return false;
- for(const k in c)resources[k]-=c[k];
- hud();
- return true;
+if(!Object.entries(c||{}).every(([k,v])=>G.res[k]>=v))return false;
+for(let k in c)G.res[k]-=c[k];
+hud();return true;
 }
-
-function addResource(k,v){
- resources[k]+=v;
- hud();
+function add(k,v,refund=false){
+G.res[k]=refund?G.res[k]+v:Math.min(Math.max(G.res[k],limit(k)),G.res[k]+v);
 }
-
-function headquartersTick(dt){
- hqIncomeTimer+=dt;
- while(hqIncomeTimer>=HQ_INCOME_INTERVAL){
-  hqIncomeTimer-=HQ_INCOME_INTERVAL;
-  addResource('coins',HQ_INCOME);
- }
-}
-
 function notify(s){
- $('status').textContent=s;
- $('status').hidden=false;
- noticeUntil=clock+3;
+$('notice').textContent=s;$('notice').hidden=false;noticeTime=4;
 }
-
-const same=(a,b)=>a.x===b.x&&a.y===b.y;
-const grass=(x,y)=>x>0&&y>0&&x<N-1&&y<N-1;
-const sizeOf=b=>B[b.type]?.size||1;
-
-function contains(b,x,y){
- let s=sizeOf(b);
- return x>=b.x&&x<b.x+s&&y>=b.y&&y<b.y+s;
+function beep(f=300){
+if(!sound)return;
+try{
+audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+let o=audio.createOscillator(),g=audio.createGain();
+o.frequency.value=f;g.gain.value=.025;
+o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.09);
+}catch(e){}
 }
-
-function walk(x,y){
- return grass(x,y)&&
- !buildings.some(b=>contains(b,x,y));
+function ask(s,fn){
+previousPause=paused;paused=true;confirmAction=fn;
+$('confirmText').textContent=s;$('confirmBox').hidden=false;
 }
-
-function stepOK(x,y,nx,ny){
- let dx=nx-x,dy=ny-y;
- return Math.abs(dx)<=1&&Math.abs(dy)<=1&&
- (dx||dy)&&walk(nx,ny)&&
- (!dx||!dy||(walk(x+dx,y)&&walk(x,y+dy)));
+function closeConfirm(){
+$('confirmBox').hidden=true;confirmAction=null;paused=previousPause;
 }
-
-function perimeter(o){
- let s=sizeOf(o),out=[];
- for(let i=0;i<s;i++){
-  out.push({x:o.x+i,y:o.y-1});
-  out.push({x:o.x+i,y:o.y+s});
-  out.push({x:o.x-1,y:o.y+i});
-  out.push({x:o.x+s,y:o.y+i});
- }
- return out.filter(p=>walk(p.x,p.y));
+$('yes').onclick=()=>{
+let fn=confirmAction;closeConfirm();if(fn)fn();
+};
+function tile(x,y){return G.map[y*N+x];}
+function buildingAt(x,y){
+return G.buildings.find(b=>b.hp>0&&x>=b.x&&y>=b.y&&x<b.x+b.size&&y<b.y+b.size);
 }
-
-function adjacent(w,o){
- return !!o&&perimeter(o).some(p=>same(w,p));
+function walk(x,y,team=0){
+if(x<1||y<1||x>=N-1||y>=N-1)return false;
+let t=tile(x,y),b=buildingAt(x,y);
+return t!=='water'&&t!=='rock'&&t!=='mine'&&(!b||b.type==='road'||(b.type==='gate'&&b.team===team));
 }
-
-function ofType(type){
- return buildings.filter(b=>b.type===type);
+function stepOK(x,y,nx,ny,team){
+return walk(nx,ny,team)&&(x===nx||y===ny||(walk(nx,y,team)&&walk(x,ny,team)));
 }
-
-// МАРШРУТЫ
-
-function route(w,objects,range=1){
- if(!objects.length)return null;
- const goals=new Map();
-
- for(const o of objects){
-  if(range===1){
-   for(const p of perimeter(o))
-    goals.set(p.x+','+p.y,o);
-  }else{
-   for(let y=1;y<N-1;y++)
-    for(let x=1;x<N-1;x++)
-     if(walk(x,y)&&Math.hypot(x-o.x,y-o.y)<=range)
-      goals.set(x+','+y,o);
-  }
- }
-
- let q=[{x:w.x,y:w.y,c:0,p:[]}];
- let best=new Map([[w.x+','+w.y,0]]);
-
- while(q.length){
-  q.sort((a,b)=>b.c-a.c);
-  let a=q.pop(),key=a.x+','+a.y;
-
-  if(a.c>best.get(key))continue;
-  if(goals.has(key))
-   return {target:goals.get(key),path:a.p};
-
-  for(const [dx,dy] of dirs){
-   let x=a.x+dx,y=a.y+dy;
-   let k=x+','+y,c=a.c+Math.hypot(dx,dy);
-
-   if(stepOK(a.x,a.y,x,y)&&
-      c<(best.get(k)??Infinity)){
-    best.set(k,c);
-    q.push({x,y,c,p:[...a.p,{x,y}]});
-   }
-  }
- }
- return null;
+function pathfind(u,tx,ty,range=.1){
+let sx=Math.round(u.x),sy=Math.round(u.y);
+let q=[{x:sx,y:sy,g:0,f:0}],seen=new Map(),parent=new Map();
+let start=sy*N+sx;seen.set(start,0);
+let end=null,loops=0;
+while(q.length&&loops++<N*N*3){
+q.sort((a,b)=>b.f-a.f);
+let p=q.pop(),key=p.y*N+p.x;
+if(p.g>seen.get(key))continue;
+if(Math.hypot(p.x-tx,p.y-ty)<=range){end=key;break;}
+for(let [dx,dy] of dirs){
+let x=p.x+dx,y=p.y+dy,k=y*N+x;
+if(!stepOK(p.x,p.y,x,y,u.team))continue;
+let g=p.g+Math.hypot(dx,dy);
+if(g>=(seen.get(k)??Infinity))continue;
+seen.set(k,g);parent.set(k,key);
+q.push({x,y,g,f:g+Math.max(0,Math.hypot(x-tx,y-ty)-range)});
 }
-
-function move(w,dt,speed=SPEED){
- let p=w.path[0];
- if(!p)return false;
-
- if(!stepOK(w.x,w.y,p.x,p.y)){
-  w.path=[];
-  w.px=w.x*T;
-  w.py=w.y*T;
-  return false;
- }
-
- let dx=p.x*T-w.px,dy=p.y*T-w.py;
- let d=Math.hypot(dx,dy),s=speed*dt;
-
- if(d<=s){
-  w.x=p.x;w.y=p.y;
-  w.px=p.x*T;w.py=p.y*T;
-  w.path.shift();
- }else{
-  w.px+=dx/d*s;
-  w.py+=dy/d*s;
- }
- return true;
 }
-
-function stopAfterStep(w){
- if(w.path.length>1)
-  w.path=w.path.slice(0,1);
+if(end===null)return null;
+let p=[];
+while(end!==start){p.unshift({x:end%N,y:Math.floor(end/N)});end=parent.get(end);}
+return p;
 }
-
-function setRoute(w,objects,range=1){
- let r=route(w,objects,range);
- if(r){
-  w.path=r.path;
-  return r.target;
- }
- w.retry=clock+1;
- return null;
+function approach(u,target,range=1.5){
+if(!target)return false;
+let x=target.x+(target.size?(target.size-1)/2:0);
+let y=target.y+(target.size?(target.size-1)/2:0);
+let r=range+(target.size===2?.7:0);
+if(Math.hypot(u.x-x,u.y-y)<=r&&!u.path.length)return true;
+if(!u.path.length&&u.retry<=0){
+let p=pathfind(u,x,y,r);u.path=p||[];u.retry=p?.length?0:1.5;
 }
-
-function home(w,reason){
- w.state=reason;
- w.target=null;
-
- if(!adjacent(w,w.home)&&clock>=w.retry)
-  setRoute(w,[w.home]);
+return false;
 }
-
-function goTo(w,objects,field='target'){
- if(!objects.includes(w[field]))
-  w[field]=null;
-
- if(w[field]&&adjacent(w,w[field]))
-  return w[field];
-
- if(clock>=w.retry){
-  w[field]=setRoute(w,objects);
-  if(w[field]&&adjacent(w,w[field]))
-   return w[field];
- }
- return null;
+function nearest(u,list){
+return list.reduce((a,b)=>!a||dist(u,b)<dist(u,a)?b:a,null);
 }
-
-// ЖИВОТНЫЕ
-
-function animalCount(type){
- return animals.filter(a=>a.type===type).length;
+function move(u,dt){
+if(!u.path.length)return false;
+let p=u.path[0],dx=p.x-u.x,dy=p.y-u.y,d=Math.hypot(dx,dy);
+if(!walk(p.x,p.y,u.team)){u.path=[];return false;}
+let b=buildingAt(Math.round(u.x),Math.round(u.y));
+let base=R[u.role]&&!u.soldier?(u.carry?R[u.role].loaded:R[u.role].speed):u.speed;
+let s=base*dt*(b?.type==='road'?1.5:1);
+let moved=Math.min(d,s);
+if(d<=s){u.x=p.x;u.y=p.y;u.path.shift();}
+else{u.x+=dx/d*s;u.y+=dy/d*s;}
+if(u.role==='hunter'&&u.hunting&&!u.carry)u.chaseDistance=(u.chaseDistance||0)+moved;
+return true;
 }
-
+function makeBuilding(type,x,y,team=0,ready=true){
+let b={id:id(),type,x,y,team,size:B[type].size||1,hp:B[type].hp,maxHp:B[type].hp,level:1,build:ready?0:8,batches:[],ready:0,cd:0,queue:[]};
+G.buildings.push(b);return b;
+}
+function spawnPoint(b){
+for(let r=1;r<5;r++)
+for(let y=b.y-r;y<b.y+b.size+r;y++)
+for(let x=b.x-r;x<b.x+b.size+r;x++)
+if(walk(x,y,b.team)&&!G.units.some(u=>dist(u,{x,y})<.6))return{x,y};
+for(let r=1;r<5;r++)
+for(let y=b.y-r;y<b.y+b.size+r;y++)
+for(let x=b.x-r;x<b.x+b.size+r;x++)
+if(walk(x,y,b.team))return{x,y};
+return null;
+}
+function makeUnit(b,role,soldier=false){
+let p=spawnPoint(b),s=soldier?U[role]:R[role];
+if(!p)return null;
+let u={id:id(),...p,team:b.team,role,soldier,home:b.id,hp:soldier?s.hp:100,maxHp:soldier?s.hp:100,speed:s.speed,path:[],retry:0,carry:null,amount:0,progress:0,deliveries:0,rest:0,cd:0,order:null,target:null,state:'Готов',waiting:false,reserved:0,counts:{hare:0,deer:0,boar:0},debt:0,raid:false,hunting:false,chaseDistance:0,returning:false,avoidTarget:null,avoidUntil:0};
+G.units.push(u);return u;
+}
 function spawnAnimal(type){
- if(animalCount(type)>=A[type].count)return false;
-
- let cells=[];
-
- for(let y=1;y<N-1;y++)
-  for(let x=1;x<N-1;x++)
-   if(walk(x,y)&&
-      !animals.some(a=>a.x===x&&a.y===y)&&
-      !workers.some(a=>a.x===x&&a.y===y))
-    cells.push({x,y});
-
- if(!cells.length)return false;
-
- let p=cells[Math.floor(Math.random()*cells.length)];
-
- animals.push({
-  ...p,px:p.x*T,py:p.y*T,
-  type,hp:A[type].hp,path:[],
-  steps:0,pause:0,hurt:false,
-  attackers:new Set()
- });
-
- return true;
+if(G.animals.filter(a=>a.type===type&&a.hp>0).length>=AN[type].count)return false;
+for(let i=0;i<400;i++){
+let x=2+rand(N-4),y=2+rand(N-4);
+if(walk(x,y)&&!buildingAt(x,y)&&!G.animals.some(a=>a.hp>0&&dist(a,{x,y})<.8)){
+G.animals.push({id:id(),x,y,type,hp:AN[type].hp,path:[],speed:AN[type].speed,team:0,wait:0,hurt:false});return true;
 }
-
-function respawnTick(){
- for(let r of [...respawns]){
-  if(clock<r.at)continue;
-
-  if(animalCount(r.type)>=A[r.type].count||
-     spawnAnimal(r.type))
-   respawns.splice(respawns.indexOf(r),1);
- }
 }
-
-function dangerDistance(x,y,attackers){
- return Math.min(...attackers.map(w=>
-  Math.hypot(x-w.px,y-w.py)
- ));
+return false;
 }
-
-function escapeDirection(a,choices){
- const attackers=[...a.attackers]
-  .filter(w=>workers.includes(w));
-
- if(!attackers.length)
-  return choices[Math.floor(Math.random()*choices.length)];
-
- const current=dangerDistance(a.px,a.py,attackers);
-
- const ranked=choices.map(([dx,dy])=>({
-  dx,dy,
-  distance:dangerDistance(
-   (a.x+dx)*T,(a.y+dy)*T,attackers
-  )
- }));
-
- const safer=ranked.filter(v=>v.distance>current);
- const pool=safer.length?safer:ranked;
-
- pool.sort((u,v)=>v.distance-u.distance);
-
- const best=pool.filter(v=>
-  v.distance>=pool[0].distance-T*.45
- );
-
- const chosen=best[Math.floor(Math.random()*best.length)];
-
- return [chosen.dx,chosen.dy];
+function requestNewGame(){
+if(G&&!G.ended)ask('Начать новую игру? Текущая партия будет заменена.',newGame);
+else newGame();
 }
-
-function animalTick(a,dt){
- let s=A[a.type];
-
- if(a.path.length){
-  move(a,dt,T/(a.hurt?1:s.speed));
-
-  if(!a.path.length){
-   a.steps++;
-   if(a.steps>=s.steps){
-    a.steps=0;
-    a.pause=a.hurt?s.hurtPause:s.pause;
-   }
-  }
-  return;
- }
-
- if(a.pause>0){
-  a.pause=Math.max(0,a.pause-dt);
-  return;
- }
-
- let choices=dirs.filter(([dx,dy])=>
-  stepOK(a.x,a.y,a.x+dx,a.y+dy)
- );
-
- if(!choices.length)return;
-
- let [dx,dy]=a.hurt
-  ?escapeDirection(a,choices)
-  :choices[Math.floor(Math.random()*choices.length)];
-
- a.path=[{x:a.x+dx,y:a.y+dy}];
+function restartGame(){
+if(G)$('difficulty').value=G.difficulty;
+newGame();
 }
-
-// РАБОТНИКИ
-
-function createWorker(role,camp,p){
- let w={
-  ...p,px:p.x*T,py:p.y*T,
-  role,home:camp,path:[],
-  target:null,deliveryTarget:null,
-  carry:null,chop:0,progress:0,
-  deliveries:0,rest:0,
-  counts:{hare:0,deer:0,boar:0},
-  debt:0,hp:100,shot:0,retry:0,
-  mine:null,reservedIron:0,
-  displaced:false,relocating:false,
-  state:'Готов к работе'
- };
-
- workers.push(w);
- return w;
+function newGame(){
+let difficulty=$('difficulty').value;
+G={version:102,seq:0,time:0,res:{wood:2000,food:2000,stone:2000,iron:2000,coins:600},enemyRes:900,map:[],trees:[],buildings:[],units:[],animals:[],respawn:[],fog:Array(N*N).fill(false),tech:{},difficulty,ai:0,income:0,upkeep:0,kills:0,losses:0,ended:false,waves:0,nextRaid:D[difficulty].first===Infinity?null:D[difficulty].first,warned:false};
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+let t=x===0||y===0||x===N-1||y===N-1?'water':'grass';
+if(t==='grass'&&Math.random()<.025)t='rock';
+if(x>15&&x<20&&y>8&&y<13)t='water';
+if(x>0&&y>0&&x<N-1&&y<N-1&&((x<10&&y<10)||(x>25&&y>25)))t='grass';
+G.map.push(t);
 }
-
-function campCount(camp){
- return workers.filter(w=>w.home===camp).length;
+let a=makeBuilding('hq',5,5),e=makeBuilding('hq',28,28,1);
+makeBuilding('barracks',30,27,1);
+makeBuilding('farm',27,30,1);
+makeBuilding('tower',26,27,1);
+makeUnit(a,'treasurer');
+for(let p of [{x:10,y:5},{x:6,y:12},{x:24,y:22},{x:30,y:18}])G.map[p.y*N+p.x]='mine';
+for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++)
+if(tile(x,y)==='grass'&&!buildingAt(x,y)&&Math.random()<.14)G.trees.push({x,y,hp:3,dead:0});
+for(let k in AN)for(let i=0;i<AN[k].count;i++){
+if(!spawnAnimal(k))G.respawn.push({type:k,at:1});
 }
-
+makeUnit(e,'sword',true);makeUnit(e,'archer',true);
+startGame();saveGame(false);
+notify('Построй трудовой лагерь и начни развитие');
+}
+function startGame(){
+selected=null;group=[];mode=null;tab='economy';
+running=true;paused=false;speed=1;zoom=.85;
+uiTimer=0;saveTimer=0;noticeTime=0;drag=null;
+confirmAction=null;
+$('speed').textContent='1×';$('pause').textContent='Ⅱ';
+for(let k of ['menu','result','help','confirmBox','notice'])$(k).hidden=true;
+centerHQ();reveal();renderTabs();renderItems();renderPanel();hud();drawMini();draw();
+}
+function saveGame(show){
+if(!G)return;
+try{
+localStorage.setItem(SAVE,JSON.stringify(G));
+if(show)notify('Игра сохранена');
+}catch(e){if(show)notify('Сохранение недоступно в этом браузере');}
+}
+function readSave(){
+try{
+let s=JSON.parse(localStorage.getItem(SAVE));
+return s&&s.version===102&&!s.ended?s:null;
+}catch(e){return null;}
+}
+function continueGame(){
+if(!G||G.ended)G=readSave();
+if(!G)return;
+$('difficulty').value=G.difficulty;startGame();
+}
+function openMenu(){
+if(G&&!G.ended)saveGame(false);
+paused=true;$('menu').hidden=false;
+$('continue').disabled=!(G&&!G.ended)&&!readSave();
+}
+function showHelp(){$('help').hidden=false;}
+function pauseGame(){
+if(!G||G.ended)return;
+paused=!paused;$('pause').textContent=paused?'▶':'Ⅱ';
+notify(paused?'Пауза':'Игра продолжена');
+}
+function changeSpeed(){
+speed=speed===1?2:speed===2?4:1;$('speed').textContent=speed+'×';
+}
+function zoomBy(d){
+let old=zoom;zoom=Math.max(.35,Math.min(2,zoom+d));
+cam.x=W/2-(W/2-cam.x)*zoom/old;cam.y=H/2-(H/2-cam.y)*zoom/old;
+}
+function centerHQ(){
+let b=G&&hq();if(!b)return;
+cam.x=W/2-(b.x+1)*T*zoom;cam.y=H/2-(b.y+1)*T*zoom;
+}
+function validBuild(x,y,type){
+if(!walk(x,y)||buildingAt(x,y))return false;
+if(G.trees.some(t=>t.hp>0&&t.x===x&&t.y===y))return false;
+if(G.units.some(u=>dist(u,{x,y})<.8||u.path[0]&&dist(u.path[0],{x,y})<.1))return false;
+return G.buildings.some(b=>b.team===0&&dist(b,{x,y})<=7);
+}
+function build(type,x,y){
+let spec=B[type];
+if((spec.level||1)>(hq()?.level||1))return notify('Улучшите штаб');
+if(!validBuild(x,y,type))return notify('Здесь нельзя строить');
+if(!pay(spec.c))return notify('Недостаточно ресурсов');
+let b=makeBuilding(type,x,y,0,false);
+if(type==='road')b.build=0;
+selected=b;mode=null;renderItems();renderPanel();
+notify(spec.n+': строительство');beep(220);
+}
+function sell(b){
+if(!b||b.team!==0||b.type==='hq')return;
+if(b.type==='mint'&&(b.batches.length||b.ready))return notify('Сначала освободите монетный двор');
+ask('Продать '+B[b.type].n+'? Возврат 100% стоимости.',()=>{
+if(!G.buildings.includes(b))return;
+for(let k in B[b.type].c)add(k,B[b.type].c[k],true);
+for(let q of b.queue)for(let k in U[q.role].c)add(k,U[q.role].c[k],true);
+for(let u of G.units){
+if(u.home===b.id&&!u.soldier){
+u.home=hq()?.id;u.waiting=true;u.path=[];u.target=null;u.progress=0;
+u.hunting=false;u.returning=false;u.chaseDistance=0;
+if(u.reserved){add('iron',u.reserved,true);u.reserved=0;}
+}
+if(u.target===b.id){u.target=null;u.path=[];}
+u.retry=0;
+}
+G.buildings=G.buildings.filter(v=>v.id!==b.id);
+selected=null;renderPanel();hud();notify('Здание продано');
+});
+}
 function hire(role){
- let camp=selected;
-
- if(!camp||camp.type!=='laborcamp'||
-    !buildings.includes(camp))return;
-
- if(!R[role]?.cost)return;
-
- if(campCount(camp)>=3)
-  return notify('Лагерь заполнен');
-
- let p;
-
- for(let r=1;r<=5&&!p;r++)
-  for(let y=camp.y-r;y<=camp.y+r&&!p;y++)
-   for(let x=camp.x-r;x<=camp.x+r&&!p;x++)
-    if(walk(x,y)&&!occupied(x,y))
-     p={x,y};
-
- if(!p)return notify('Нет свободного места');
- if(!pay(R[role].cost))
-  return notify('Недостаточно ресурсов');
-
- createWorker(role,camp,p);
- renderPanel();
+let b=selected;
+if(!b||b.type!=='camp'||b.build)return;
+if(campCount(b)>=3)return notify('Лагерь заполнен');
+if(population()>=capacity())return notify('Нужны жилые дома');
+if(!spawnPoint(b))return notify('Нет свободного места');
+if(!pay(R[role].c))return notify('Недостаточно ресурсов');
+makeUnit(b,role);renderPanel();hud();
 }
-
-// ЗАРПЛАТЫ
-
-function settleSalary(w){
- const spec=R[w.role];
-
- if(w.deliveries<spec.salaryInterval)return true;
-
- if(w.state==='Нет зарплаты'&&
-    !adjacent(w,w.home)){
-  home(w,'Нет зарплаты');
-  return false;
- }
-
- if(!pay(spec.salary)){
-  home(w,'Нет зарплаты');
-  return false;
- }
-
- w.deliveries=0;
- w.state='Готов к работе';
-
- if(w.role==='minter')
-  w.rest=120;
-
- return true;
+function recruit(role){
+let b=selected,s=U[role];
+if(!b||b.build||b.type!==s.building)return;
+if(population()+G.buildings.reduce((n,b)=>n+b.queue.length,0)>=capacity())return notify('Лимит населения');
+if(b.queue.length>=5)return notify('Очередь заполнена');
+if(!pay(s.c))return notify('Недостаточно ресурсов');
+b.queue.push({role,time:role==='ram'?25:12});renderPanel();
+notify(s.n+': обучение началось');
 }
-
-function delivered(w){
- w.deliveries++;
-
- if(w.deliveries>=R[w.role].salaryInterval){
-  w.retry=0;
-  settleSalary(w);
- }
+function salary(u){
+if(u.deliveries<3)return true;
+if(!pay(R[u.role].salary)){
+u.state='Ожидает зарплату';approach(u,byId(u.home)||hq());return false;
 }
-
-// ЛЕСНИК
-
-function lumber(w,dt){
- if(w.path.length){
-  move(w,dt);
-  return;
- }
-
- if(w.carry){
-  w.state='Доставка древесины';
-
-  let mill=goTo(w,ofType('lumbermill'),'deliveryTarget');
-
-  if(mill){
-   addResource('wood',30);
-   w.carry=null;
-   w.deliveryTarget=null;
-   delivered(w);
-  }
-  return;
- }
-
- if(!settleSalary(w))return;
-
- if(!ofType('lumbermill').length){
-  home(w,'Нет лесопилки');
-  return;
- }
-
- if(!trees.length){
-  home(w,'Нет деревьев');
-  return;
- }
-
- w.state='Рубка леса';
-
- if(!trees.includes(w.target)||!adjacent(w,w.target)){
-  w.target=null;
-  w.chop=0;
-
-  if(clock>=w.retry)
-   w.target=setRoute(w,trees);
-
-  return;
- }
-
- w.chop+=dt;
-
- if(w.chop>=CHOP_TIME){
-  if(--w.target.hp<=0)
-   trees=trees.filter(t=>t!==w.target);
-
-  w.target=null;
-  w.chop=0;
-  w.carry='wood';
-  w.state='Доставка древесины';
- }
+u.deliveries=0;if(u.role==='minter')u.rest=120;return true;
 }
-
-// ОХОТНИК
-
-function hunterSalary(w,type){
- let a=A[type];
-
- if(++w.counts[type]<3)return;
-
- w.counts[type]=0;
-
- if(pay({food:50,coins:a.coins})){
-  notify('Зарплата охотника: 50🍖 '+a.coins+'🪙');
- }else if(pay({iron:a.iron})){
-  notify('Зарплата: '+a.iron+'⛓️');
- }else{
-  w.debt+=a.coins;
-  notify('Долг охотнику: '+w.debt+'🪙');
- }
+function delivered(u){
+u.deliveries++;u.progress=0;u.target=null;salary(u);
 }
-
-function hunter(w,dt){
- if(w.debt&&resources.coins){
-  let amount=Math.min(w.debt,resources.coins);
-  pay({coins:amount});
-  w.debt-=amount;
- }
-
- w.shot=Math.max(0,w.shot-dt);
- let plants=ofType('foodplant');
-
- if(w.path.length){
-  move(w,dt);
-  return;
- }
-
- if(w.carry){
-  w.state='Доставка добычи';
-  let plant=goTo(w,plants,'deliveryTarget');
-
-  if(plant){
-   let type=w.carry;
-   addResource('food',A[type].food);
-   w.carry=null;
-   w.deliveryTarget=null;
-   hunterSalary(w,type);
-  }
-  return;
- }
-
- if(!plants.length){
-  home(w,'Нет производ. цеха');
-  return;
- }
-
- if(!animals.length){
-  home(w,'Нет животных');
-  return;
- }
-
- if(!animals.includes(w.target)){
-  w.target=null;
-  if(clock<w.retry)return;
-
-  let sorted=[...animals].sort((a,b)=>
-   Math.hypot(a.px-w.px,a.py-w.py)-
-   Math.hypot(b.px-w.px,b.py-w.py)
-  );
-
-  for(let a of sorted){
-   if(route(w,[a],HUNTER_RANGE)){
-    w.target=a;
-    break;
-   }
-  }
-
-  if(!w.target){
-   w.retry=clock+1;
-   return;
-  }
- }
-
- let a=w.target;
- w.state='Охота: '+A[a.type].name;
-
- if(Math.hypot(a.px-w.px,a.py-w.py)<=HUNTER_RANGE*T){
-  if(w.shot<=0){
-   w.shot=HUNTER_RELOAD;
-   a.hp-=HUNTER_DAMAGE;
-   a.hurt=true;
-   a.attackers.add(w);
-   a.pause=Math.min(a.pause,A[a.type].hurtPause);
-   w.flash=clock+.15;
-   w.flashTarget={px:a.px,py:a.py};
-
-   if(a.hp<=0){
-    animals=animals.filter(v=>v!==a);
-
-    let pending=respawns.filter(r=>r.type===a.type).length;
-
-    if(animalCount(a.type)+pending<A[a.type].count)
-     respawns.push({
-      type:a.type,
-      at:clock+A[a.type].respawn
-     });
-
-    w.carry=a.type;
-    w.target=null;
-    w.state='Доставка добычи';
-   }
-  }
-  return;
- }
-
- if(clock>=w.retry){
-  let r=route(w,[a],HUNTER_RANGE);
-
-  if(r&&r.path.length)
-   w.path=[r.path[0]];
-  else{
-   let near=route(w,[a]);
-   if(near&&near.path.length)
-    w.path=[near.path[0]];
-   else
-    w.retry=clock+.5;
-  }
- }
+function abandonHunt(u){
+u.avoidTarget=u.target;u.avoidUntil=G.time+15;
+u.target=null;u.path=[];u.hunting=false;u.chaseDistance=0;
+u.returning=true;u.retry=0;
 }
-
-// ШАХТЫ
-
-function mineOccupancy(mine){
- return workers.filter(w=>w.mine===mine).length;
+function huntTick(u,dt){
+if(u.returning){
+u.state='Возвращается к штабу';
+let b=hq();if(!b)return;
+let center={x:b.x+.5,y:b.y+.5};
+if(approach(u,center,7)){
+u.returning=false;u.path=[];u.target=null;
+u.chaseDistance=0;u.state='Поиск новой цели';
+}else move(u,dt);
+return;
 }
-
-function releaseMine(w){
- w.mine=null;
- w.progress=0;
+let a=G.animals.find(a=>a.id===u.target&&a.hp>0);
+if(a&&dist(u,a)>24){abandonHunt(u);return;}
+if(!a){
+u.path=[];u.hunting=false;u.chaseDistance=0;
+a=nearest(u,G.animals.filter(a=>a.hp>0&&dist(u,a)<=24&&!(a.id===u.avoidTarget&&G.time<u.avoidUntil)));
+u.target=a?.id??null;
 }
-
-function mining(w,dt){
- const spec=R[w.role];
-
- if(w.path.length){
-  move(w,dt);
-  return;
- }
-
- if(w.carry){
-  w.state='Доставка: '+resourceNames[spec.resource];
-
-  let warehouse=goTo(
-   w,ofType('warehouse'),'deliveryTarget'
-  );
-
-  if(warehouse){
-   addResource(spec.resource,spec.amount);
-   w.carry=null;
-   w.deliveryTarget=null;
-   delivered(w);
-  }
-  return;
- }
-
- if(!settleSalary(w)){
-  releaseMine(w);
-  return;
- }
-
- if(!ofType('warehouse').length){
-  releaseMine(w);
-  home(w,'Нет ресурсного склада');
-  return;
- }
-
- if(w.mine&&!buildings.includes(w.mine))
-  releaseMine(w);
-
- if(!w.mine){
-  if(clock<w.retry)return;
-
-  let available=ofType('mine')
-   .filter(m=>mineOccupancy(m)<2);
-
-  let r=route(w,available);
-
-  if(!r){
-   w.state='Ожидание свободной шахты';
-   w.retry=clock+1;
-   return;
-  }
-
-  w.mine=r.target;
-  w.path=r.path;
-  w.progress=0;
-  w.state='Идёт к шахте';
-  return;
- }
-
- if(!adjacent(w,w.mine)){
-  w.state='Идёт к шахте';
-
-  if(clock>=w.retry){
-   let r=route(w,[w.mine]);
-
-   if(r)w.path=r.path;
-   else{
-    releaseMine(w);
-    w.retry=clock+1;
-   }
-  }
-  return;
- }
-
- w.state='Добыча: '+resourceNames[spec.resource];
- w.progress+=dt;
-
- if(w.progress>=spec.time){
-  releaseMine(w);
-  w.carry=spec.resource;
-  w.deliveryTarget=null;
-  w.state='Доставка ресурсов';
- }
+if(!a){
+u.state='Ожидает животных в радиусе 24 клеток';return;
 }
-
-// МОНЕТНЫЙ ДВОР
-
-function mintTick(m,dt){
- for(let batch of m.batches)
-  batch.remaining-=dt;
-
- let completed=m.batches.filter(b=>b.remaining<=0);
-
- if(completed.length){
-  m.ready+=completed.length*100;
-  m.batches=m.batches.filter(b=>b.remaining>0);
- }
+u.hunting=true;
+u.state='Охота: '+AN[a.type].n;
+if(dist(u,a)<=3){
+u.path=[];u.chaseDistance=0;
+if(u.cd<=0){
+a.hp-=5;a.hurt=true;u.cd=3;u.flash=G.time+.2;u.fx=a.x;u.fy=a.y;
+if(a.hp<=0){
+u.carry='food';u.amount=AN[a.type].food;
+G.respawn.push({type:a.type,at:G.time+AN[a.type].respawn});
+u.target=null;u.hunting=false;u.chaseDistance=0;
 }
-
-function minter(w,dt){
- if(w.path.length){
-  move(w,dt);
-  return;
- }
-
- if(w.rest>0){
-  if(!adjacent(w,w.home)){
-   home(w,'Возвращается на отдых');
-   return;
-  }
-
-  w.state='Отдых';
-  w.rest=Math.max(0,w.rest-dt);
-  return;
- }
-
- if(!settleSalary(w))return;
- if(w.rest>0)return;
-
- let mints=ofType('mint');
- let warehouses=ofType('warehouse');
-
- if(w.carry==='iron'){
-  if(!mints.length){
-   home(w,'Нет монетного двора');
-   return;
-  }
-
-  let available=mints.filter(
-   m=>m.batches.length<MINT_CAPACITY
-  );
-
-  let current=mints.find(m=>adjacent(w,m));
-
-  if(current&&current.batches.length<MINT_CAPACITY){
-   current.batches.push({remaining:MINT_TIME});
-   w.carry=null;
-   w.deliveryTarget=null;
-   w.target=null;
-   delivered(w);
-   return;
-  }
-
-  if(available.length){
-   w.state='Доставка 50 железа';
-
-   let m=goTo(w,available,'deliveryTarget');
-
-   if(m&&m.batches.length<MINT_CAPACITY){
-    m.batches.push({remaining:MINT_TIME});
-    w.carry=null;
-    w.deliveryTarget=null;
-    w.target=null;
-    delivered(w);
-   }
-  }else{
-   w.state='Ожидает место в монетном дворе';
-
-   if(!current&&clock>=w.retry)
-    w.deliveryTarget=setRoute(w,mints);
-  }
-
-  return;
- }
-
- if(!mints.length){
-  home(w,'Нет монетного двора');
-  return;
- }
-
- if(!warehouses.length){
-  home(w,'Нет ресурсного склада');
-  return;
- }
-
- if(!w.reservedIron&&resources.iron<50){
-  w.progress=0;
-  home(w,'Недостаточно железа');
-  return;
- }
-
- let warehouse=goTo(w,warehouses);
-
- if(!warehouse){
-  w.state='Идёт к ресурсному складу';
-  return;
- }
-
- if(!w.reservedIron){
-  if(!pay({iron:50})){
-   home(w,'Недостаточно железа');
-   return;
-  }
-
-  w.reservedIron=50;
-  w.progress=0;
- }
-
- w.state='Сбор 50 железа';
- w.progress+=dt;
-
- if(w.progress>=50){
-  w.progress=0;
-  w.reservedIron=0;
-  w.carry='iron';
-  w.target=null;
-  w.deliveryTarget=null;
-  w.state='Доставка 50 железа';
- }
 }
-
-// КАЗНАЧЕЙ
-
-function treasurer(w,dt){
- if(w.path.length){
-  move(w,dt);
-  return;
- }
-
- if(w.carry==='coins'){
-  w.state='Доставка 100 монет';
-
-  let h=goTo(w,[headquarters],'deliveryTarget');
-
-  if(h){
-   addResource('coins',100);
-   w.carry=null;
-   w.deliveryTarget=null;
-   w.target=null;
-   delivered(w);
-  }
-  return;
- }
-
- if(!settleSalary(w))return;
-
- let ready=ofType('mint').filter(m=>m.ready>=100);
-
- if(!ready.length){
-  home(w,'Ожидает готовые монеты');
-  return;
- }
-
- w.state='Идёт за монетами';
-
- let m=goTo(w,ready);
-
- if(m&&m.ready>=100){
-  m.ready-=100;
-  w.carry='coins';
-  w.target=null;
-  w.deliveryTarget=null;
-  w.state='Доставка 100 монет';
- }
+return;
 }
-
-// ПРОДАЖА ЗДАНИЙ
-
-function saleAllowed(b){
- if(!b||!buildings.includes(b))return false;
- if(!B[b.type].cost)return false;
-
- if(b.type==='mint'&&
-    (b.batches.length>0||b.ready>0))
-  return false;
-
- return true;
+if(u.chaseDistance>=10-0.00001){abandonHunt(u);return;}
+if(u.retry<=0){
+let p=pathfind(u,a.x,a.y,2.8);
+u.path=p||[];u.retry=.8;
+if(!p){abandonHunt(u);return;}
 }
-
-function openSale(b){
- if(!saleAllowed(b))
-  return notify('Сейчас это здание продать нельзя');
-
- saleTarget=b;
-
- let text='<b>'+B[b.type].icon+' '+B[b.type].name+
- '</b><br>Возврат 100% стоимости:<br>'+
- costText(B[b.type].cost);
-
- if(b.type==='laborcamp'){
-  text+='<br>Работники отправятся в штаб: '+
-   campCount(b);
- }
-
- $('saleInfo').innerHTML=text;
- $('modal').hidden=false;
+let allowed=Math.max(0,10-u.chaseDistance);
+move(u,Math.min(dt,allowed/R.hunter.speed/1.5));
+if(u.chaseDistance>=10-0.00001&&dist(u,a)>3)abandonHunt(u);
 }
-
-function closeSale(){
- saleTarget=null;
- $('modal').hidden=true;
+function workTick(u,dt){
+let r=R[u.role];
+if(u.stopped){u.state='Работа остановлена';return;}
+let hunting=u.role==='hunter'&&!u.waiting&&!u.carry&&!u.rest&&u.deliveries<3&&activeBuildings('plant').length;
+if(!hunting&&move(u,dt))return;
+if(u.waiting){
+let destinations=activeBuildings(r.dest).filter(b=>u.role!=='minter'||b.batches.length<2);
+if(!u.carry||!destinations.length){
+if(!approach(u,hq())){u.state='Возвращается в штаб';return;}
+u.state='Отдых в штабе';
+if(u.rest>0)u.rest=Math.max(0,u.rest-dt);
+let b=nearest(u,activeBuildings('camp').filter(b=>campCount(b)<3));
+if(b){u.home=b.id;u.waiting=false;u.target=null;u.state='Готов';}
+return;
 }
-
-function displaceWorker(w){
- w.home=headquarters;
- w.displaced=true;
- w.relocating=false;
-
- w.target=null;
- w.deliveryTarget=null;
- w.retry=0;
- w.chop=0;
-
- releaseMine(w);
- stopAfterStep(w);
-
- // Возвращаем зарезервированное железо,
- // если сбор ещё не был завершён.
-
- if(w.reservedIron){
-  addResource('iron',w.reservedIron);
-  w.reservedIron=0;
- }
-
- w.progress=0;
-
- w.state=w.carry
-  ?'Завершает доставку'
-  :'Возвращается в штаб';
 }
-
-function sellBuilding(b){
- if(!saleAllowed(b)){
-  closeSale();
-  return notify('Продажа недоступна');
- }
-
- if(b.type==='laborcamp'){
-  for(let w of workers)
-   if(w.home===b)
-    displaceWorker(w);
- }
-
- buildings=buildings.filter(v=>v!==b);
-
- // Полный возврат стоимости строительства.
-
- for(const k in B[b.type].cost)
-  resources[k]+=B[b.type].cost[k];
-
- for(let w of workers){
-  if(w.target===b){
-   w.target=null;
-   stopAfterStep(w);
-  }
-
-  if(w.deliveryTarget===b){
-   w.deliveryTarget=null;
-   stopAfterStep(w);
-  }
-
-  w.retry=0;
- }
-
- if(selected===b)
-  selected=null;
-
- hud();
- closeSale();
- renderPanel();
-
- notify(B[b.type].name+' продано. Возврат 100%');
+if(u.carry){
+let targets=activeBuildings(r.dest);
+if(u.role==='minter')targets=targets.filter(b=>b.batches.length<2);
+let b=nearest(u,targets);
+if(!b){u.state='Ожидает здание';approach(u,byId(u.home)||hq());return;}
+u.state='Доставка '+(names[u.carry]||'добычи');
+if(!approach(u,b))return;
+if(u.role==='minter'){
+if(b.batches.length>=2)return;b.batches.push(50);
+}else add(u.carry,u.amount);
+u.carry=null;u.amount=0;delivered(u);return;
 }
-
-$('confirmSale').onclick=()=>{
- if(saleTarget)sellBuilding(saleTarget);
-};
-
-$('cancelSale').onclick=closeSale;
-
-// ПЕРЕСЕЛЕНИЕ И ОТДЫХ В ШТАБЕ
-
-function deliveryBuildings(w){
- switch(w.role){
-  case 'lumberjack':
-   return ofType('lumbermill');
-  case 'hunter':
-   return ofType('foodplant');
-  case 'mason':
-  case 'miner':
-   return ofType('warehouse');
-  case 'minter':
-   return ofType('mint').filter(
-    m=>m.batches.length<MINT_CAPACITY
-   );
- }
- return [];
+if(u.rest>0){
+if(approach(u,byId(u.home)||hq())){u.rest=Math.max(0,u.rest-dt);u.state='Отдых';}
+return;
 }
-
-function finishDisplacedDelivery(w,dt){
- if(!w.carry)return false;
-
- let destinations=deliveryBuildings(w);
-
- if(!destinations.length)return false;
-
- if(w.path.length){
-  move(w,dt);
-  return true;
- }
-
- let r=route(w,destinations);
-
- if(!r)return false;
-
- w.state='Завершает доставку';
-
- if(r.path.length){
-  w.path=r.path;
-  w.deliveryTarget=r.target;
-  return true;
- }
-
- let cargo=w.carry;
-
- if(w.role==='lumberjack'){
-  addResource('wood',30);
- }else if(w.role==='hunter'){
-  addResource('food',A[cargo].food);
- }else if(w.role==='mason'||w.role==='miner'){
-  addResource(R[w.role].resource,R[w.role].amount);
- }else if(w.role==='minter'){
-  if(r.target.batches.length>=MINT_CAPACITY)
-   return false;
-
-  r.target.batches.push({remaining:MINT_TIME});
- }
-
- w.carry=null;
- w.deliveryTarget=null;
-
- if(w.role==='hunter')
-  hunterSalary(w,cargo);
- else
-  delivered(w);
-
- return true;
+if(!salary(u))return;
+if(u.rest>0)return;
+if(u.role==='treasurer'){
+let b=nearest(u,activeBuildings('mint').filter(b=>b.ready>=100));
+if(!b){u.state='Ожидает монеты';approach(u,hq());return;}
+if(approach(u,b)&&b.ready>=100){b.ready-=100;u.carry='coins';u.amount=100;}
+return;
 }
-
-function displacedTick(w,dt){
- if(w.path.length){
-  move(w,dt);
-  return;
- }
-
- // Завершаем уже начатую доставку.
- // Новую добычу не начинаем.
-
- if(w.carry&&finishDisplacedDelivery(w,dt))
-  return;
-
- // Если доставить груз невозможно,
- // работник сохраняет его при себе.
-
- if(!adjacent(w,headquarters)){
-  home(w,'Возвращается в штаб');
-  return;
- }
-
- w.state='Отдых в штабе';
-
- if(w.rest>0)
-  w.rest=Math.max(0,w.rest-dt);
-
- // Ищем свободное место в лагере.
-
- let available=ofType('laborcamp')
-  .filter(c=>campCount(c)<3);
-
- if(!available.length)return;
-
- if(clock<w.retry)return;
-
- let r=route(w,available);
-
- if(!r){
-  w.retry=clock+1;
-  return;
- }
-
- w.home=r.target;
- w.displaced=false;
- w.relocating=true;
- w.target=null;
- w.deliveryTarget=null;
- w.path=r.path;
- w.retry=0;
- w.state='Переселяется в лагерь';
-
- notify(R[w.role].name+' переселяется в лагерь');
+if(!activeBuildings(r.dest).length){
+u.state='Нет здания: '+B[r.dest].n;approach(u,byId(u.home)||hq());return;
 }
-
-function relocationTick(w,dt){
- if(w.path.length){
-  move(w,dt);
-  return;
- }
-
- if(!buildings.includes(w.home)){
-  displaceWorker(w);
-  return;
- }
-
- if(!adjacent(w,w.home)){
-  home(w,'Переселяется в лагерь');
-  return;
- }
-
- w.relocating=false;
- w.state='Готов к работе';
- w.retry=0;
+if(u.role==='wood'){
+let tree=G.trees.find(t=>t.hp>0&&u.target===t.y*N+t.x);
+if(!tree){tree=nearest(u,G.trees.filter(t=>t.hp>0));u.target=tree?tree.y*N+tree.x:null;u.progress=0;}
+if(!tree){u.state='Нет леса';return;}
+if(!approach(u,tree,1.1))return;
+u.state='Рубка леса';u.progress+=dt;
+if(u.progress>=r.time/(G.tech.tools?1.25:1)){
+tree.hp--;if(!tree.hp)tree.dead=G.time;
+u.carry='wood';u.amount=r.amount;u.progress=0;u.target=null;
 }
-
-// ИНФОРМАЦИОННЫЕ ПАНЕЛИ
-
-function workerProgress(w){
- if(w.role==='lumberjack'&&w.chop>0)
-  return [w.chop,CHOP_TIME];
-
- if((w.role==='mason'||w.role==='miner')&&w.mine)
-  return [w.progress,R[w.role].time];
-
- if(w.role==='minter'&&w.reservedIron)
-  return [w.progress,50];
-
- return null;
+}else if(u.role==='stone'||u.role==='iron'){
+let mines=[];
+for(let y=1;y<N-1;y++)for(let x=1;x<N-1;x++)if(tile(x,y)==='mine')mines.push({x,y,key:y*N+x});
+let m=mines.find(m=>m.key===u.target);
+if(!m){
+m=nearest(u,mines.filter(m=>G.units.filter(v=>(v.role==='stone'||v.role==='iron')&&v.target===m.key&&!v.carry).length<2));
+u.target=m?.key??null;
 }
-
-function addSaleButton(p,b){
- if(!B[b.type]?.cost)return;
-
- let button=document.createElement('button');
-
- button.className='sell';
- button.textContent='Продать — возврат 100%';
- button.disabled=!saleAllowed(b);
- button.onclick=()=>openSale(b);
-
- p.append(button);
-
- if(button.disabled){
-  let note=document.createElement('div');
-  note.textContent='Сначала завершите производство и вывоз монет.';
-  p.append(note);
- }
+if(!m){u.state='Шахты заняты';return;}
+if(!approach(u,m,1.1))return;
+u.state='Добыча '+names[u.role];u.progress+=dt;
+if(u.progress>=r.time/(G.tech.tools?1.25:1)){u.carry=u.role;u.amount=r.amount;u.progress=0;u.target=null;}
+}else if(u.role==='farmer'){
+let b=nearest(u,activeBuildings('farm'));
+if(!approach(u,b))return;
+u.state='Выращивает урожай';u.progress+=dt;
+if(u.progress>=r.time/b.level){u.carry='food';u.amount=r.amount;u.progress=0;}
+}else if(u.role==='minter'){
+let b=nearest(u,activeBuildings('warehouse'));
+if(!b){u.state='Нет склада';return;}
+if(!approach(u,b))return;
+if(!u.reserved){
+if(!pay({iron:50})){u.state='Нет железа';return;}u.reserved=50;
 }
-
+u.state='Сбор железа';u.progress+=dt;
+if(u.progress>=50){u.reserved=0;u.carry='iron';u.amount=50;u.progress=0;}
+}else if(u.role==='hunter'){
+huntTick(u,dt);
+}
+}
+function damage(target,amount,team){
+if(target.hp<=0)return;
+target.hp=Math.max(0,target.hp-amount);
+if(target.hp===0&&target.soldier!==undefined){
+if(team===0)G.kills++;else G.losses++;
+}
+}
+function soldierTick(u,dt){
+let s=U[u.role];
+let enemies=[...G.units,...G.buildings].filter(v=>v.team!==u.team&&v.hp>0);
+let base=G.buildings.find(b=>b.team===1&&b.type==='hq');
+let defensive=u.team===1&&!u.raid;
+if(defensive){
+enemies=enemies.filter(v=>base&&dist(v,base)<=8);
+if(base&&dist(u,base)>9){
+u.target=null;u.order=null;
+if(move(u,dt))return;
+approach(u,base,3);return;
+}
+}
+let target=enemies.find(v=>v.id===u.target);
+let near=nearest(u,enemies.filter(v=>dist(u,v)<s.range+1));
+if(near&&(!target||dist(u,target)>s.range+1))target=near;
+if(target){
+let r=s.range+(target.size===2?.7:0);
+if(dist(u,target)<=r){
+u.path=[];u.state='Атакует';
+if(u.cd<=0){
+let dmg=s.dmg*(u.team===0&&G.tech.weapons?1.3:1);
+if(u.role==='ram'&&target.soldier!==undefined)dmg*=.2;
+damage(target,dmg,u.team);u.cd=1.6;
+u.flash=G.time+.15;u.fx=target.x;u.fy=target.y;
+}
+return;
+}
+}
+if(move(u,dt))return;
+if(u.order){
+if(dist(u,u.order)<.5){u.order=null;u.state='Охраняет';}
+else if(u.retry<=0){u.path=pathfind(u,u.order.x,u.order.y,.1)||[];u.retry=1;}
+return;
+}
+if(!target&&u.team===1&&u.raid)target=hq();
+if(target){u.state='Идёт в атаку';approach(u,target,s.range);}
+else u.state='Охраняет';
+}
+function animalTick(a,dt){
+if(move(a,dt))return;
+a.wait-=dt;if(a.wait>0)return;
+let choices=dirs.map(([dx,dy])=>({x:Math.round(a.x)+dx,y:Math.round(a.y)+dy})).filter(p=>stepOK(Math.round(a.x),Math.round(a.y),p.x,p.y,0));
+if(!choices.length)return;
+if(a.hurt){
+let hunters=G.units.filter(u=>u.role==='hunter'&&u.target===a.id);
+if(hunters.length)choices.sort((p,q)=>Math.min(...hunters.map(u=>dist(q,u)))-Math.min(...hunters.map(u=>dist(p,u))));
+else a.hurt=false;
+}
+a.path=[a.hurt?choices[0]:choices[rand(choices.length)]];
+a.wait=a.hurt?.5:1+Math.random()*3;
+}
+function aiTick(dt){
+let d=D[G.difficulty],e=G.buildings.find(b=>b.team===1&&b.type==='hq');
+if(!e)return;
+G.ai+=dt;
+if(G.ai>=d.hire){
+G.ai-=d.hire;G.enemyRes+=150;
+let army=G.units.filter(u=>u.team===1&&u.soldier);
+if(army.length<d.cap){
+let role=Math.random()<.6?'sword':'archer';
+if(G.time>360&&Math.random()<.25)role='horse';
+if(makeUnit(e,role,true))G.enemyRes-=100;
+}
+if(G.time>180){
+let sites=[{x:27,y:26},{x:30,y:30},{x:26,y:30},{x:31,y:25}];
+let p=sites.find(p=>!buildingAt(p.x,p.y)&&walk(p.x,p.y,1));
+if(p)makeBuilding('tower',p.x,p.y,1);
+}
+}
+if(G.difficulty==='peaceful')return;
+if(G.nextRaid-G.time<=60&&!G.warned){
+G.warned=true;notify('⚠ Вражеское наступление через минуту!');
+}
+if(G.time<G.nextRaid)return;
+let active=G.units.filter(u=>u.team===1&&u.raid&&u.hp>0);
+if(active.length){
+G.nextRaid=G.time+30;return;
+}
+let defenders=G.units.filter(u=>u.team===1&&u.soldier&&!u.raid&&u.hp>0);
+let count=Math.min(d.wave+G.waves,defenders.length);
+if(!count){G.nextRaid=G.time+30;return;}
+for(let u of defenders.slice(0,count)){
+u.raid=true;u.target=hq()?.id;u.order=null;u.path=[];u.retry=0;
+}
+G.waves++;G.nextRaid=G.time+d.gap;G.warned=false;
+notify('⚔ Враг наступает! Бойцов: '+count);beep(180);
+}
+function buildingTick(b,dt){
+if(b.build>0){b.build=Math.max(0,b.build-dt);return;}
+if(b.type==='mint'){
+b.batches=b.batches.map(t=>t-dt);
+let n=b.batches.filter(t=>t<=0).length;
+b.ready+=100*n;b.batches=b.batches.filter(t=>t>0);
+}
+if(b.queue.length){
+b.queue[0].time=Math.max(0,b.queue[0].time-dt);
+if(b.queue[0].time<=0&&makeUnit(b,b.queue[0].role,true))b.queue.shift();
+}
+if(b.type==='tower'){
+b.cd-=dt;
+let target=nearest(b,G.units.filter(u=>u.team!==b.team&&u.hp>0&&dist(u,b)<=6));
+if(target&&b.cd<=0){damage(target,22*b.level,b.team);b.cd=2;b.flash=G.time+.15;b.fx=target.x;b.fy=target.y;}
+}
+}
+function reveal(){
+for(let o of [...G.buildings,...G.units]){
+if(o.team!==0||o.hp<=0)continue;
+let r=o.type==='tower'?8:5;
+for(let y=Math.max(0,Math.floor(o.y-r));y<=Math.min(N-1,o.y+r);y++)
+for(let x=Math.max(0,Math.floor(o.x-r));x<=Math.min(N-1,o.x+r);x++)
+if(dist(o,{x,y})<=r)G.fog[y*N+x]=true;
+}
+}
+function visible(o){
+let x=Math.max(0,Math.min(N-1,Math.round(o.x))),y=Math.max(0,Math.min(N-1,Math.round(o.y)));
+return o.team===0||G.fog[y*N+x];
+}
+function tick(dt){
+if(G.ended)return;
+G.time+=dt;G.income+=dt;
+if(G.income>=5){G.income-=5;add('coins',2*(hq()?.level||1));}
+G.upkeep+=dt;
+if(G.upkeep>=60){
+G.upkeep-=60;
+let army=G.units.filter(u=>u.team===0&&u.soldier);
+if(!pay({food:army.length*3})){
+for(let u of army)u.hp=Math.max(1,u.hp-5);
+notify('Армии не хватает продовольствия');
+}
+}
+for(let t of G.trees)if(!t.hp&&G.time-t.dead>=240&&!buildingAt(t.x,t.y))t.hp=3;
+for(let a of G.animals)if(a.hp>0)animalTick(a,dt);
+G.animals=G.animals.filter(a=>a.hp>0);
+for(let r of [...G.respawn])if(G.time>=r.at){
+if(spawnAnimal(r.type)||G.animals.filter(a=>a.type===r.type).length>=AN[r.type].count)G.respawn.splice(G.respawn.indexOf(r),1);
+else r.at=G.time+5;
+}
+for(let b of G.buildings)if(b.hp>0)buildingTick(b,dt);
+for(let u of G.units){
+if(u.hp<=0)continue;
+u.retry=Math.max(0,u.retry-dt);u.cd=Math.max(0,u.cd-dt);
+if(u.soldier)soldierTick(u,dt);else workTick(u,dt);
+}
+for(let b of G.buildings.filter(b=>b.hp<=0)){
+for(let u of G.units.filter(u=>u.home===b.id&&!u.soldier)){
+u.home=hq()?.id;u.waiting=true;u.path=[];
+u.hunting=false;u.returning=false;
+}
+}
+G.units=G.units.filter(u=>u.hp>0);G.buildings=G.buildings.filter(b=>b.hp>0);
+if(!hq())return finish(false);
+if(!G.buildings.some(b=>b.team===1&&b.type==='hq'))return finish(true);
+aiTick(dt);
+}
+function finish(win){
+if(G.ended)return;
+G.ended=true;paused=true;running=false;
+selected=null;group=[];mode=null;renderPanel();
+$('resultTitle').textContent=win?'ПОБЕДА':'ПОРАЖЕНИЕ';
+$('resultText').textContent='Время: '+Math.floor(G.time/60)+' мин. • Побеждено врагов: '+G.kills+' • Потери: '+G.losses;
+$('result').hidden=false;
+try{localStorage.removeItem(SAVE);}catch(e){}
+}
+function endResult(){$('result').hidden=true;openMenu();}
+function upgrade(b){
+if(b.level>=3)return notify('Максимальный уровень');
+let c={wood:150*b.level,stone:150*b.level,coins:80*b.level};
+if(!pay(c))return notify('Недостаточно ресурсов');
+b.level++;b.maxHp+=200;b.hp=b.maxHp;renderPanel();notify('Уровень '+b.level);
+}
+function repair(b){
+let c={wood:Math.ceil((b.maxHp-b.hp)/10),stone:Math.ceil((b.maxHp-b.hp)/10)};
+if(!pay(c))return notify('Недостаточно ресурсов');
+b.hp=b.maxHp;renderPanel();
+}
+function research(key){
+if(G.tech[key])return;
+if(!pay({coins:120,iron:80}))return notify('Недостаточно ресурсов');
+G.tech[key]=true;renderPanel();notify('Технология изучена');
+}
+function trade(k,buy){
+if(!pay(buy?{coins:60}:{[k]:100}))return notify('Недостаточно ресурсов');
+add(buy?k:'coins',buy?100:35);hud();renderPanel();
+}
+function dismiss(u){
+ask('Уволить работника?',()=>{
+if(u.reserved)add('iron',u.reserved,true);
+if(u.carry)add(u.carry,u.amount,true);
+G.units=G.units.filter(v=>v!==u);selected=null;renderPanel();hud();
+});
+}
+function timeText(s){
+s=Math.max(0,Math.ceil(s));
+return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+}
+function raidText(){
+if(G.difficulty==='peaceful')return '🕊 Мирный режим';
+if(G.units.some(u=>u.team===1&&u.raid))return '⚔ Вражеское наступление';
+return (G.waves?'Следующая атака: ':'До первой атаки: ')+timeText(G.nextRaid-G.time);
+}
+function hud(){
+if(!G)return;
+$('hud').innerHTML=Object.keys(I).map(k=>'<span>'+I[k]+' '+Math.floor(G.res[k])+'</span>').join('')+
+'<span>👥 '+population()+'/'+capacity()+'</span><span>⏱ '+timeText(G.time)+'</span><span style="color:#e6cf91;width:100%">'+raidText()+'</span>';
+}
+function renderTabs(){
+$('tabs').innerHTML='';
+for(let [k,n] of [['economy','Экономика'],['city','Город'],['army','Армия'],['orders','Приказы']]){
+let b=document.createElement('button');b.textContent=n;b.className=tab===k?'active':'';
+b.onclick=()=>{tab=k;mode=null;renderTabs();renderItems();};
+$('tabs').append(b);
+}
+}
+function item(n,fn,active=false){
+let b=document.createElement('button');b.innerHTML=n;b.onclick=fn;
+if(active)b.className='active';$('items').append(b);
+}
+function renderItems(){
+$('items').innerHTML='';
+if(tab==='orders'){
+item('Вся армия',()=>{
+group=G.units.filter(u=>u.team===0&&u.soldier).map(u=>u.id);
+if(!group.length)return notify('Сначала наймите воинов');
+selected=null;mode='order';renderPanel();notify('Укажите цель на карте');
+});
+item('Оборона штаба',()=>{
+let h=hq();if(!h)return;
+for(let u of G.units.filter(u=>u.team===0&&u.soldier)){
+let p=spawnPoint(h);if(p){u.order=p;u.target=null;u.path=[];u.retry=0;}
+}
+notify('Армия возвращается');
+});
+item('Отмена',()=>{group=[];mode=null;selected=null;renderPanel();});
+item('Звук '+(sound?'ВКЛ':'ВЫКЛ'),()=>{sound=!sound;beep();renderItems();});
+return;
+}
+for(let [k,b] of Object.entries(B)){
+if(b.cat!==tab)continue;
+item(b.n+'<br><span class="muted">'+textCost(b.c)+'</span>',()=>{
+mode=mode===k?null:k;selected=null;group=[];renderItems();renderPanel();
+if(mode)notify('Выберите место: '+b.n);
+},mode===k);
+}
+}
+function pbutton(n,fn,disabled=false,danger=false){
+let b=document.createElement('button');b.textContent=n;b.onclick=fn;b.disabled=disabled;
+if(danger)b.className='danger';$('panel').append(b);
+}
 function renderPanel(){
- let p=$('panel');
-
- if(!selected){
-  p.hidden=true;
-  return;
- }
-
- p.hidden=false;
-
- if(selected.role){
-  let w=selected,s=R[w.role];
-
-  let html='<b>'+s.icon+' '+s.name+'</b><br>'+
-   w.state;
-
-  html+='<br>Дом: '+B[w.home.type].name;
-
-  if(w.role==='hunter'){
-   html+='<br>Здоровье: '+w.hp+' HP';
-   html+='<br>🐇 '+w.counts.hare+'/3　🦌 '+
-    w.counts.deer+'/3　🐗 '+w.counts.boar+'/3';
-   html+='<br>Долг: '+w.debt+'🪙';
-   html+='<br>Перезарядка: '+w.shot.toFixed(1)+' сек.';
-  }else{
-   html+='<br>Доставки до оплаты: '+w.deliveries+
-    '/'+s.salaryInterval;
-   html+='<br>Зарплата: '+costText(s.salary);
-  }
-
-  let progress=workerProgress(w);
-
-  if(progress)
-   html+='<br>Работа: '+Math.floor(progress[0])+
-    '/'+progress[1]+' сек.';
-
-  if(w.rest>0)
-   html+='<br>Отдых: '+Math.ceil(w.rest)+' сек.';
-
-  if(w.displaced)
-   html+='<br>Ожидает свободный трудовой лагерь';
-
-  p.innerHTML=html;
-  return;
- }
-
- if(!buildings.includes(selected)){
-  selected=null;
-  p.hidden=true;
-  return;
- }
-
- if(selected.type==='laborcamp'){
-  let n=campCount(selected);
-
-  p.innerHTML='<b>Трудовой лагерь: '+n+'/3</b><br>';
-
-  for(let role of Object.keys(R)){
-   let s=R[role];
-   if(!s.cost)continue;
-
-   let button=document.createElement('button');
-
-   button.textContent=s.icon+' '+s.name+' '+costText(s.cost);
-   button.disabled=n>=3;
-   button.onclick=()=>hire(role);
-
-   p.append(button,document.createElement('br'));
-  }
-
-  addSaleButton(p,selected);
-  return;
- }
-
- if(selected.type==='mine'){
-  let active=workers.filter(w=>w.mine===selected);
-
-  p.innerHTML='<b>⛏️ Шахта</b><br>'+
-   'Занято мест: '+active.length+'/2<br>'+
-   'Запасы: бесконечные';
-
-  for(let w of active)
-   p.innerHTML+='<br>'+R[w.role].name+
-    ': '+Math.floor(w.progress)+'/'+R[w.role].time+' сек.';
-
-  return;
- }
-
- if(selected.type==='mint'){
-  let m=selected;
-
-  p.innerHTML='<b>🏭 Монетный двор</b><br>'+
-   'Обработка: '+m.batches.length+'/2 партии<br>'+
-   'Железо в обработке: '+m.batches.length*50+'/100<br>'+
-   'Готовые монеты: '+m.ready+'🪙';
-
-  m.batches.forEach((b,i)=>{
-   p.innerHTML+='<br>Партия '+(i+1)+': '+
-    Math.ceil(b.remaining)+' сек.';
-  });
-
-  addSaleButton(p,m);
-  return;
- }
-
- if(selected.type==='warehouse'){
-  p.innerHTML='<b>📦 Ресурсный склад</b><br>'+
-   'Общий запас камня: '+resources.stone+'🪨<br>'+
-   'Общий запас железа: '+resources.iron+'⛓️';
-
-  addSaleButton(p,selected);
-  return;
- }
-
- if(selected.type==='headquarters'){
-  let w=workers.find(w=>w.role==='treasurer');
-
-  let waiting=workers.filter(v=>v.displaced);
-  let resting=waiting.filter(v=>v.state==='Отдых в штабе');
-
-  let remaining=Math.max(
-   0,HQ_INCOME_INTERVAL-hqIncomeTimer
-  );
-
-  p.innerHTML='<b>🏛️ Главный штаб</b><br>'+
-   'Размер: 2×2 клетки<br>'+
-   'Монеты: '+resources.coins+'🪙<br>'+
-   '<span style="color:#a6e49a">'+
-   'Пассивный доход: +2🪙 / 5 сек.</span><br>'+
-   'Следующее начисление: '+
-   Math.ceil(remaining)+' сек.<br>'+
-   'Казначей: '+(w?w.state:'Нет')+
-   '<br>Доставки: '+(w?w.deliveries:0)+'/3'+
-   '<hr><b>💤 Отдыхающие: '+resting.length+'</b>'+
-   '<br>Возвращаются в штаб: '+
-   (waiting.length-resting.length);
-
-  for(let role of Object.keys(R)){
-   let n=resting.filter(v=>v.role===role).length;
-
-   if(n)
-    p.innerHTML+='<br>'+R[role].icon+' '+
-     R[role].name+': '+n;
-  }
-
-  if(waiting.length)
-   p.innerHTML+='<br>Постройте трудовой лагерь для возобновления работы.';
-
-  return;
- }
-
- p.innerHTML='<b>'+B[selected.type].icon+' '+
-  B[selected.type].name+'</b>';
-
- if(B[selected.type].cost)
-  p.innerHTML+='<br>Стоимость: '+costText(B[selected.type].cost);
-
- addSaleButton(p,selected);
+let p=$('panel'),s=selected;
+if(!s||s.hp<=0){p.hidden=true;return;}
+p.hidden=false;
+if(s.role){
+let r=s.soldier?U[s.role]:R[s.role];
+p.innerHTML='<h3>'+r.n+'</h3><div id="live"></div>';
+if(s.team===0){
+if(s.soldier)pbutton('Отдать приказ',()=>{group=[s.id];mode='order';notify('Выберите цель');});
+else if(s.role!=='treasurer'){
+pbutton(s.stopped?'Продолжить':'Остановить',()=>{s.stopped=!s.stopped;renderPanel();});
+pbutton('Уволить',()=>dismiss(s),false,true);
 }
-
-// ОТРИСОВКА
-
+}
+refreshPanel();return;
+}
+let b=B[s.type];
+p.innerHTML='<h3>'+b.n+'</h3><div id="live"></div>';
+p.dataset.building=s.build>0?'1':'0';
+p.dataset.count=s.type==='camp'?campCount(s):'';
+if(s.team===1){refreshPanel();return;}
+if(!s.build){
+if(s.type==='camp')for(let k in R)if(R[k].c)pbutton(R[k].n+' '+textCost(R[k].c),()=>hire(k),campCount(s)>=3);
+if(s.type==='market')for(let k of ['wood','food','stone','iron']){
+pbutton('Купить '+I[k]+'100 / 60🪙',()=>trade(k,true));
+pbutton('Продать '+I[k]+'100 / 35🪙',()=>trade(k,false));
+}
+if(s.type==='academy'){
+pbutton('Инструменты +25%',()=>research('tools'),G.tech.tools);
+pbutton('Оружие +30%',()=>research('weapons'),G.tech.weapons);
+}
+for(let k in U)if(U[k].building===s.type)pbutton(U[k].n+' '+textCost(U[k].c),()=>recruit(k));
+}
+if(s.level<3)pbutton('Улучшить '+textCost({wood:150*s.level,stone:150*s.level,coins:80*s.level}),()=>upgrade(s),!!s.build);
+pbutton('Ремонт',()=>repair(s));
+if(s.type!=='hq')pbutton('Продать 100%',()=>sell(s),false,true);
+refreshPanel();
+}
+function refreshPanel(){
+let s=selected,l=$('live');
+if(!s||!l)return;
+if(s.role){
+let r=s.soldier?U[s.role]:R[s.role];
+let h='Здоровье: '+Math.ceil(s.hp)+'/'+s.maxHp+'<br>'+s.state;
+if(s.soldier)h+='<br>Урон: '+r.dmg+' • Дальность: '+r.range;
+else{
+h+='<br>Доставки: '+s.deliveries+'/3<br>Работа: '+Math.floor(s.progress)+(r.time?' / '+r.time:'')+' сек.';
+if(s.carry)h+='<br>Груз: '+I[s.carry]+s.amount;
+if(s.rest)h+='<br>Отдых: '+Math.ceil(s.rest)+' сек.';
+if(s.role==='hunter')h+='<br>Поиск: 24 клетки<br>Погоня: '+Math.min(10,s.chaseDistance||0).toFixed(1)+'/10 клеток';
+}
+l.innerHTML=h;return;
+}
+let h='Уровень '+s.level+' • HP '+Math.ceil(s.hp)+'/'+s.maxHp;
+if(s.team===1){l.innerHTML=h+'<br>Вражеское здание';return;}
+if(s.build)h+='<br>Строительство: '+Math.ceil(s.build)+' сек.';
+else{
+if(s.type==='camp')h+='<br>Работники: '+campCount(s)+'/3';
+if(s.type==='hq')h+='<br>Доход: '+2*s.level+' монет / 5 сек.<br>Отдыхают: '+G.units.filter(u=>u.waiting).length+'<hr>'+raidText()+'<br>Цель: уничтожить вражеский штаб.';
+if(s.type==='warehouse')h+='<br>Лимит ресурсов: '+limit('wood');
+if(s.type==='mint')h+='<br>Партии: '+s.batches.length+'/2<br>Готовые монеты: '+s.ready;
+if(s.type==='academy')h+='<br>Исследование: 120🪙 80⛓';
+if(s.queue.length)h+='<br>Очередь: '+s.queue.length+' • '+Math.ceil(s.queue[0].time)+' сек.';
+}
+l.innerHTML=h;
+}
+function poly(points,color){
+ctx.fillStyle=color;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(...p):ctx.moveTo(...p));ctx.closePath();ctx.fill();
+}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
+function ellipse(x,y,rx,ry,c){
+ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+}
+function bar(x,y,w,h,f,c){
+rect(x,y,w,h,'#171b18');rect(x+1,y+1,(w-2)*Math.max(0,Math.min(1,f)),h-2,c);
+}
+function treeDraw(t){
+let x=t.x*T,y=t.y*T;
+ellipse(x+25,y+39,17,7,'#243b2855');rect(x+21,y+22,7,19,'#745033');
+for(let i=0;i<3;i++){
+let yy=y+7+i*9,ww=12+i*4;
+poly([[x+24,yy-8],[x+24-ww,yy+14],[x+24+ww,yy+14]],i%2?'#2e633a':'#3c7845');
+}
+}
+function buildingDraw(b){
+let x=b.x*T,y=b.y*T,s=b.size*T;
+let roof=b.team?'#9b4b3e':'#416c83',edge=b.team?'#dc8065':'#9eb9c6';
+ellipse(x+s/2,y+s*.86,s*.46,s*.12,'#17271f66');
+if(b.type==='road'){rect(x,y,s,s,'#9b8968');rect(x+2,y+2,s-4,s-4,'#aa9876');return;}
+if(b.type==='farm'){
+rect(x+3,y+3,s-6,s-6,'#705437');
+for(let i=0;i<4;i++){
+rect(x+7+i*10,y+6,4,35,'#b6a24e');
+for(let j=0;j<4;j++)ellipse(x+9+i*10,y+10+j*9,3,4,'#92b54b');
+}
+}else if(b.type==='wall'||b.type==='gate'){
+rect(x+2,y+12,s-4,s-15,'#858780');
+for(let i=0;i<4;i++)rect(x+3+i*11,y+7,7,10,'#b7b8a7');
+if(b.type==='gate')rect(x+17,y+21,15,24,'#4a3626');
+}else if(b.type==='tower'){
+rect(x+12,y+8,24,37,'#96998c');rect(x+9,y+5,30,13,'#c1c0af');
+for(let i=0;i<3;i++)rect(x+9+i*11,y,7,9,roof);
+rect(x+21,y+26,6,10,'#303b38');
+}else{
+rect(x+6,y+s*.37,s-12,s*.55,'#c1af88');rect(x+6,y+s*.37,5,s*.55,'#89795e');
+poly([[x+2,y+s*.39],[x+s*.5,y+3],[x+s-2,y+s*.39],[x+s-2,y+s*.5],[x+2,y+s*.5]],roof);
+poly([[x+2,y+s*.39],[x+s*.5,y+3],[x+s*.5,y+s*.43]],edge);
+rect(x+s*.42,y+s*.63,s*.16,s*.29,'#554332');
+rect(x+s*.16,y+s*.58,s*.13,s*.13,'#39494c');
+rect(x+s*.71,y+s*.58,s*.13,s*.13,'#39494c');
+if(b.type==='hq'){
+rect(x+8,y+15,18,s*.75,'#a3a598');rect(x+s-26,y+15,18,s*.75,'#a3a598');
+for(let xx of [x+6,x+s-28]){
+rect(xx,y+10,22,10,roof);
+for(let i=0;i<3;i++)rect(xx+i*8,y+5,5,9,edge);
+}
+rect(x+s*.5,y-12,2,26,'#b7aa8b');
+poly([[x+s*.5+2,y-12],[x+s*.5+24,y-7],[x+s*.5+2,y+1]],roof);
+}
+if(['mill','mint','plant','siege'].includes(b.type)){
+rect(x+s*.73,y+4,7,18,'#736d61');
+let z=(G.time*6)%18;ellipse(x+s*.81,y-z,5+z/5,3+z/6,'#b5b7ad66');
+}
+}
+if(b.build){rect(x+3,y+3,s-6,s-6,'#17251b88');bar(x+5,y+s-8,s-10,5,1-b.build/8,'#d8b56b');}
+else if(b.hp<b.maxHp||b.type==='hq')bar(x+3,y-5,s-6,5,b.hp/b.maxHp,b.team?'#d16d54':'#86b66b');
+ctx.fillStyle='#f0e9d6';ctx.font='bold 9px system-ui';ctx.textAlign='center';
+ctx.fillText(b.type==='camp'?campCount(b)+'/3':B[b.type].n,x+s/2,y+s+8);
+if(b.type==='mint'&&b.ready)ctx.fillText('🪙'+b.ready,x+s/2,y-10);
+if(b.flash>G.time)shotDraw(b);
+}
+function shotDraw(o){
+ctx.strokeStyle='#f7dca0';ctx.lineWidth=1.5;ctx.beginPath();
+ctx.moveTo((o.x+.5)*T,(o.y+.5)*T);ctx.lineTo((o.fx+.5)*T,(o.fy+.5)*T);ctx.stroke();
+}
+function unitDraw(u){
+if(u.waiting&&u.state==='Отдых в штабе')return;
+let x=(u.x+.5)*T,y=(u.y+.5)*T,c=u.team?'#b54d3e':u.soldier?'#557f9f':'#a78e53';
+let step=u.path.length?Math.sin(G.time*12)*3:0;
+ellipse(x,y+13,12,5,'#16251c88');
+if(u.role==='horse'){
+ellipse(x,y+4,17,10,'#765139');rect(x-12,y+10,4,10,'#513a2c');rect(x+9,y+10,4,10,'#513a2c');ellipse(x+16,y-4,7,10,'#765139');
+}
+if(u.role==='ram'){
+rect(x-16,y-8,32,20,'#806044');rect(x-20,y-2,40,6,'#b9b7a5');ellipse(x-12,y+12,5,5,'#3e3930');ellipse(x+12,y+12,5,5,'#3e3930');
+}else{
+rect(x-6,y+5,4,10+step,'#514d43');rect(x+2,y+5,4,10-step,'#514d43');rect(x-8,y-7,16,16,c);ellipse(x,y-12,6,7,'#d7b28c');
+if(u.soldier){
+ellipse(x,y-15,7,4,'#bfc3bf');
+if(u.role==='sword'){
+rect(x+9,y-15,3,23,'#d7dcd7');rect(x+6,y+1,9,3,'#ad9257');ellipse(x-10,y+1,6,9,c);
+}else if(u.role==='archer'){
+ctx.strokeStyle='#d6b379';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x+8,y,11,-1.2,1.2);ctx.stroke();
+}
+}else{
+rect(x-7,y-17,14,4,'#c2aa70');
+if(u.carry){ctx.font='12px system-ui';ctx.fillText(I[u.carry],x,y-23);}
+}
+}
+if(u.soldier||u.hp<u.maxHp)bar(x-14,y-25,28,4,u.hp/u.maxHp,u.team?'#e0775f':'#8ec77d');
+if(u.progress>0&&!u.soldier)bar(x-13,y-22,26,4,u.progress/(R[u.role].time||50),'#d8bc6d');
+if(selected===u||group.includes(u.id)){
+ctx.strokeStyle='#f4d27a';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(x,y+10,18,8,0,0,Math.PI*2);ctx.stroke();
+}
+if(u.flash>G.time)shotDraw(u);
+}
+function animalDraw(a){
+let x=(a.x+.5)*T,y=(a.y+.5)*T,s=a.type==='hare'?.55:a.type==='boar'?1.05:1;
+ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+let c=a.type==='hare'?'#b9b6a9':a.type==='boar'?'#665044':'#b18b57';
+ellipse(0,4,13,8,c);ellipse(11,-3,6,6,c);rect(-9,8,3,8,c);rect(7,8,3,8,c);
+if(a.type==='hare'){ellipse(10,-13,3,9,c);ellipse(15,-12,2,8,c);}
+else if(a.type==='deer'){rect(9,-17,2,10,c);rect(15,-17,2,10,c);rect(6,-17,5,2,c);rect(15,-17,5,2,c);}
+ctx.restore();
+if(a.hurt)bar(x-10,y-20,20,4,a.hp/AN[a.type].hp,'#d8a26c');
+}
 function draw(){
- ctx.setTransform(dpr,0,0,dpr,0,0);
- ctx.fillStyle='#151915';
- ctx.fillRect(0,0,W,H);
-
- ctx.save();
- ctx.translate(camera.x,camera.y);
- ctx.scale(zoom,zoom);
- ctx.textAlign='center';
- ctx.textBaseline='middle';
-
- for(let y=0;y<N;y++)
-  for(let x=0;x<N;x++){
-   ctx.fillStyle=grass(x,y)?
-    ((x+y)%2?'#425232':'#4a5a3a'):
-    ((x+y)%2?'#1b3456':'#1e3a5f');
-
-   ctx.fillRect(x*T,y*T,T,T);
-  }
-
- function glyph(e,x,y,size,area=T){
-  ctx.font=size+'px sans-serif';
-  ctx.fillStyle='white';
-  ctx.fillText(e,x+area/2,y+area/2);
- }
-
- function bar(x,y,f,color='#8bdc8b'){
-  ctx.fillStyle='#222';
-  ctx.fillRect(x+8,y+4,48,5);
-  ctx.fillStyle=color;
-  ctx.fillRect(x+8,y+4,48*Math.max(0,Math.min(1,f)),5);
- }
-
- function smallText(text,x,y,color='#fff'){
-  ctx.fillStyle=color;
-  ctx.font='bold 12px sans-serif';
-  ctx.fillText(text,x,y);
- }
-
- for(let t of trees){
-  glyph('🌲',t.x*T,t.y*T,40);
-  smallText(t.hp,t.x*T+54,t.y*T+10,'#ffd24a');
- }
-
- for(let b of buildings){
-  let s=sizeOf(b)*T,x=b.x*T,y=b.y*T;
-
-  ctx.fillStyle=b.type==='mine'?'#796f60':
-   b.type==='headquarters'?'#a9ad9c':'#888';
-
-  ctx.fillRect(x+4,y+4,s-8,s-8);
-
-  ctx.fillStyle=b.type==='mine'?'#36332f':
-   b.type==='headquarters'?'#555c51':'#555';
-
-  ctx.fillRect(x+8,y+8,s-16,s-16);
-
-  glyph(B[b.type].icon,x,y,
-   b.type==='headquarters'?65:28,s);
-
-  if(b.type==='mine')
-   smallText(mineOccupancy(b)+'/2',x+32,y+53);
-
-  if(b.type==='mint'){
-   smallText(b.batches.length+'/2',x+32,y+53);
-
-   if(b.batches.length)
-    bar(x,y,1-b.batches[0].remaining/MINT_TIME,'#e6c65a');
-
-   if(b.ready)
-    smallText(b.ready+'🪙',x+32,y-7,'#ffdc60');
-  }
-
-  if(b.type==='laborcamp')
-   smallText(campCount(b)+'/3',x+32,y+53);
-
-  if(b.type==='headquarters'){
-   let n=workers.filter(w=>
-    w.displaced&&w.state==='Отдых в штабе'
-   ).length;
-
-   if(n)
-    smallText('💤 '+n,x+64,y+113,'#ffdc60');
-  }
- }
-
- for(let a of animals){
-  glyph(A[a.type].icon,a.px,a.py,30);
-  bar(a.px,a.py,a.hp/A[a.type].hp);
- }
-
- for(let w of workers){
-  // Отдыхающие находятся в штабе.
-
-  if(w.displaced&&w.state==='Отдых в штабе')
-   continue;
-
-  glyph(R[w.role].icon,w.px,w.py,28);
-
-  let progress=workerProgress(w);
-
-  if(progress)
-   bar(w.px,w.py,progress[0]/progress[1],'#edc45b');
-
-  if(w.carry){
-   glyph(icons[w.carry]||'🥩',w.px,w.py-30,20);
-  }else if(w.debt||w.state==='Нет зарплаты'){
-   glyph('⚠️',w.px,w.py-30,18);
-  }else if(w.rest>0||w.displaced){
-   glyph('💤',w.px,w.py-30,18);
-  }else if(w.state.startsWith('Нет')||
-           w.state.startsWith('Ожид')||
-           w.state.startsWith('Недостаточно')){
-   glyph('⌛',w.px,w.py-30,18);
-  }
-
-  if(w.flash>clock&&w.flashTarget){
-   ctx.strokeStyle='#ffe8a0';
-   ctx.lineWidth=2;
-   ctx.beginPath();
-   ctx.moveTo(w.px+32,w.py+32);
-   ctx.lineTo(w.flashTarget.px+32,w.flashTarget.py+32);
-   ctx.stroke();
-  }
- }
-
- if(selected){
-  let s=selected.role?T:sizeOf(selected)*T;
-
-  ctx.strokeStyle='#ffd24a';
-  ctx.lineWidth=3;
-  ctx.strokeRect(
-   (selected.px??selected.x*T)+2,
-   (selected.py??selected.y*T)+2,
-   s-4,s-4
-  );
- }
-
- ctx.restore();
+ctx.setTransform(dpr,0,0,dpr,0,0);rect(0,0,W,H,'#14251c');
+if(!G)return;
+ctx.save();ctx.translate(cam.x,cam.y);ctx.scale(zoom,zoom);
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+let t=tile(x,y),xx=x*T,yy=y*T,shade=(x*17+y*31)%4;
+let c=t==='water'?['#315b6d','#356477'][shade%2]:['#617d49','#68834e','#647f4b','#6d8750'][shade];
+rect(xx,yy,T,T,c);
+if(t==='grass'){rect(xx+9+shade*4,yy+12,2,5,'#80965d');rect(xx+28,yy+32+shade,2,4,'#4e6d3e');}
+if(t==='rock'||t==='mine'){
+poly([[xx+4,yy+34],[xx+10,yy+13],[xx+28,yy+5],[xx+43,yy+22],[xx+40,yy+39]],'#8d9084');
+poly([[xx+10,yy+13],[xx+28,yy+5],[xx+23,yy+28],[xx+4,yy+34]],'#b1b2a1');
+if(t==='mine'){
+ellipse(xx+26,yy+30,12,13,'#343b35');rect(xx+12,yy+17,5,23,'#755739');rect(xx+34,yy+17,5,23,'#755739');rect(xx+12,yy+15,27,5,'#95754e');
 }
-
-// СТРОИТЕЛЬСТВО
-
-function occupied(x,y){
- return [...workers,...animals].some(w=>{
-  let p=w.path[0];
-
-  return same(w,{x,y})||
-   p&&(same(p,{x,y})||
-   (p.x!==w.x&&p.y!==w.y&&
-   ((x===p.x&&y===w.y)||(x===w.x&&y===p.y))));
- });
 }
-
-function canBuild(x,y,type){
- let s=B[type].size||1;
-
- for(let dy=0;dy<s;dy++)
-  for(let dx=0;dx<s;dx++){
-   let nx=x+dx,ny=y+dy;
-
-   if(!walk(nx,ny)||
-      trees.some(t=>same(t,{x:nx,y:ny}))||
-      occupied(nx,ny))
-    return false;
-  }
-
- return true;
 }
-
-function makeBuilding(type,x,y){
- let b={type,x,y};
-
- if(type==='mint'){
-  b.batches=[];
-  b.ready=0;
- }
-
- buildings.push(b);
- return b;
+for(let t of G.trees)if(t.hp)treeDraw(t);
+for(let b of G.buildings)if(visible(b))buildingDraw(b);
+for(let a of G.animals)animalDraw(a);
+for(let u of G.units)if(visible(u))unitDraw(u);
+if(selected&&!selected.role){
+ctx.strokeStyle='#e6cc78';ctx.lineWidth=2;ctx.strokeRect(selected.x*T,selected.y*T,selected.size*T,selected.size*T);
 }
-
-function tap(sx,sy){
- let px=(sx-camera.x)/zoom;
- let py=(sy-camera.y)/zoom;
- let x=Math.floor(px/T),y=Math.floor(py/T);
-
- if(mode){
-  if(!canBuild(x,y,mode))
-   return notify('Клетка занята');
-
-  if(!pay(B[mode].cost))
-   return notify('Недостаточно ресурсов');
-
-  makeBuilding(mode,x,y);
-
-  notify(B[mode].name+' построено');
-
-  mode=null;
-  buttons();
-
-  for(let w of workers)
-   w.retry=0;
-
-  return;
- }
-
- selected=workers.find(w=>
-  !(w.displaced&&w.state==='Отдых в штабе')&&
-  Math.hypot(w.px+32-px,w.py+32-py)<23
- )||buildings.find(b=>contains(b,x,y))||null;
-
- renderPanel();
+for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!G.fog[y*N+x])rect(x*T,y*T,T,T,'#111c18f2');
+ctx.restore();
 }
-
-function buttons(){
- $('bottom').innerHTML='';
-
- for(let k in B){
-  if(!B[k].cost)continue;
-
-  let b=document.createElement('button');
-
-  b.className=mode===k?'active':'';
-  b.innerHTML=B[k].icon+'<br>'+B[k].name;
-
-  b.onclick=()=>{
-   mode=mode===k?null:k;
-   selected=null;
-
-   renderPanel();
-   buttons();
-
-   if(mode)
-    notify(B[k].name+': '+costText(B[k].cost));
-  };
-
-  $('bottom').append(b);
- }
+function drawMini(){
+if(!G)return;
+let s=100/N;mc.fillStyle='#17251c';mc.fillRect(0,0,100,100);
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+if(!G.fog[y*N+x])continue;
+mc.fillStyle=tile(x,y)==='water'?'#3e738a':'#607d4b';mc.fillRect(x*s,y*s,s+.5,s+.5);
 }
-
-// КАМЕРА
-
-let drag=null;
-
+for(let b of G.buildings){
+if(!visible(b))continue;
+mc.fillStyle=b.team?'#dc6b54':'#b3d4e3';mc.fillRect(b.x*s,b.y*s,s*b.size+1,s*b.size+1);
+}
+for(let u of G.units){
+if(!visible(u))continue;
+mc.fillStyle=u.team?'#e48269':'#f4e3a0';mc.fillRect(u.x*s,u.y*s,2,2);
+}
+mc.strokeStyle='#fff';mc.lineWidth=.7;mc.strokeRect(-cam.x/zoom/T*s,-cam.y/zoom/T*s,W/zoom/T*s,H/zoom/T*s);
+}
+function tap(px,py){
+if(!G||G.ended)return;
+let fx=(px-cam.x)/zoom/T,fy=(py-cam.y)/zoom/T;
+let x=Math.floor(fx),y=Math.floor(fy);
+if(x<0||y<0||x>=N||y>=N)return;
+if(mode&&B[mode])return build(mode,x,y);
+let u=nearest({x:fx-.5,y:fy-.5},G.units.filter(u=>visible(u)&&!(u.waiting&&u.state==='Отдых в штабе')&&dist(u,{x:fx-.5,y:fy-.5})<.6));
+let b=buildingAt(x,y);
+if(mode==='order'){
+let enemy=u?.team===1?u:b?.team===1&&visible(b)?b:null;
+for(let v of G.units.filter(v=>group.includes(v.id))){
+v.target=enemy?.id??null;v.order=enemy?null:{x,y};v.path=[];v.retry=0;
+}
+notify(enemy?'Приказ: атаковать':'Приказ: переместиться');mode=null;return;
+}
+selected=u||(b&&visible(b)?b:null);group=[];
+if(selected?.soldier&&selected.team===0)group=[selected.id];
+renderPanel();
+}
 canvas.onpointerdown=e=>{
- canvas.setPointerCapture(e.pointerId);
-
- drag={
-  x:e.clientX,y:e.clientY,
-  sx:e.clientX,sy:e.clientY,
-  moved:false
- };
+canvas.setPointerCapture(e.pointerId);
+drag={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY,m:false};
 };
-
 canvas.onpointermove=e=>{
- if(!drag)return;
-
- if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>5)
-  drag.moved=true;
-
- if(drag.moved){
-  camera.x+=e.clientX-drag.x;
-  camera.y+=e.clientY-drag.y;
- }
-
- drag.x=e.clientX;
- drag.y=e.clientY;
+if(!drag)return;
+if(Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>10)drag.m=true;
+if(drag.m){cam.x+=e.clientX-drag.x;cam.y+=e.clientY-drag.y;}
+drag.x=e.clientX;drag.y=e.clientY;
 };
-
 canvas.onpointerup=e=>{
- if(drag&&!drag.moved)
-  tap(e.clientX,e.clientY);
-
- drag=null;
+if(drag&&!drag.m)tap(e.clientX,e.clientY);
+drag=null;
 };
-
 canvas.onpointercancel=()=>drag=null;
-
-function changeZoom(d){
- let old=zoom;
-
- zoom=Math.max(.5,Math.min(2,zoom+d));
-
- camera.x=W/2-(W/2-camera.x)*zoom/old;
- camera.y=H/2-(H/2-camera.y)*zoom/old;
-}
-
-$('plus').onclick=()=>changeZoom(.1);
-$('minus').onclick=()=>changeZoom(-.1);
-
+mini.onpointerup=e=>{
+let r=mini.getBoundingClientRect();
+cam.x=W/2-(e.clientX-r.left)/r.width*N*T*zoom;
+cam.y=H/2-(e.clientY-r.top)/r.height*N*T*zoom;
+drawMini();
+};
 function resize(){
- W=innerWidth;
- H=innerHeight;
- dpr=devicePixelRatio||1;
-
- canvas.width=W*dpr;
- canvas.height=H*dpr;
+W=innerWidth;H=innerHeight;dpr=Math.min(2,devicePixelRatio||1);
+canvas.width=W*dpr;canvas.height=H*dpr;
 }
-
 window.addEventListener('resize',resize);
-
-// СОЗДАНИЕ МИРА
-
-function createWorld(){
- headquarters=makeBuilding(
-  'headquarters',N/2-1,N/2-1
- );
-
- let spawn=perimeter(headquarters)[0];
-
- createWorker('treasurer',headquarters,spawn);
-
- for(let i=0;i<2;i++){
-  let cells=[];
-
-  for(let y=2;y<N-2;y++)
-   for(let x=2;x<N-2;x++){
-    if(!walk(x,y)||occupied(x,y))continue;
-
-    if(Math.hypot(x-9.5,y-9.5)<3)continue;
-
-    if(ofType('mine').some(m=>
-     Math.hypot(m.x-x,m.y-y)<4
-    ))continue;
-
-    cells.push({x,y});
-   }
-
-  if(cells.length){
-   let p=cells[Math.floor(Math.random()*cells.length)];
-   makeBuilding('mine',p.x,p.y);
-  }
- }
-
- for(let y=1;y<N-1;y++)
-  for(let x=1;x<N-1;x++)
-   if(walk(x,y)&&!occupied(x,y)&&Math.random()<.12)
-    trees.push({x,y,hp:3});
-
- for(let type in A)
-  for(let i=0;i<A[type].count;i++)
-   spawnAnimal(type);
-}
-
-// ЗАПУСК
-
-createWorld();
-hud();
-buttons();
+window.addEventListener('pagehide',()=>{if(G&&!G.ended)saveGame(false);});
 resize();
-
-camera.x=W/2-N*T/2;
-camera.y=H/2-N*T/2;
-
-draw();
-notify('World of War 0.3.3');
-
-let last=performance.now(),panelAt=0;
-
+$('continue').disabled=!readSave();
 function loop(now){
- let dt=Math.max(0,Math.min(.25,(now-last)/1000));
-
- last=now;
- clock+=dt;
-
- headquartersTick(dt);
-
- for(let a of animals)
-  animalTick(a,dt);
-
- respawnTick();
-
- for(let m of ofType('mint'))
-  mintTick(m,dt);
-
- for(let w of workers){
-
-  if(w.displaced){
-   displacedTick(w,dt);
-   continue;
-  }
-
-  if(w.relocating){
-   relocationTick(w,dt);
-   continue;
-  }
-
-  switch(w.role){
-   case 'lumberjack':
-    lumber(w,dt);
-    break;
-
-   case 'hunter':
-    hunter(w,dt);
-    break;
-
-   case 'mason':
-   case 'miner':
-    mining(w,dt);
-    break;
-
-   case 'minter':
-    minter(w,dt);
-    break;
-
-   case 'treasurer':
-    treasurer(w,dt);
-    break;
-  }
- }
-
- if(selected&&clock>=panelAt){
-  renderPanel();
-  panelAt=clock+.3;
- }
-
- if(clock>noticeUntil&&!mode)
-  $('status').hidden=true;
-
- draw();
- requestAnimationFrame(loop);
+let dt=Math.min(.12,Math.max(0,(now-last)/1000));last=now;
+try{
+if(running&&G){
+if(!paused&&!G.ended){
+for(let i=0;i<speed&&!G.ended;i++)tick(dt);
+saveTimer+=dt;
+if(saveTimer>20&&!G.ended){saveTimer=0;saveGame(false);}
 }
-
+uiTimer+=dt;
+if(uiTimer>.5){
+uiTimer=0;reveal();hud();drawMini();
+if(selected){
+if(selected.hp<=0){selected=null;renderPanel();}
+else if(!selected.role&&($('panel').dataset.building!==(selected.build>0?'1':'0')||selected.type==='camp'&&$('panel').dataset.count!==String(campCount(selected))))renderPanel();
+else refreshPanel();
+}
+}
+if(noticeTime>0){noticeTime-=dt;if(noticeTime<=0)$('notice').hidden=true;}
+draw();
+}
+}catch(e){
+console.error(e);paused=true;notify('Ошибка игрового цикла. Откройте меню для перезапуска.');
+}
+requestAnimationFrame(loop);
+}
 requestAnimationFrame(loop);
 </script>
 </body>
