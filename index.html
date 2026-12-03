@@ -1,87 +1,206 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>World of War</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; touch-action: none; -webkit-tap-highlight-color: transparent; }
-  html, body { width: 100%; height: 100%; overscroll-behavior: none; }
-  body { background: #111; overflow: hidden; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 
-  #gameCanvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overscroll-behavior: none;
+  }
+
+  body {
+    background: #111;
+    overflow: hidden;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #fff;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  #gameCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
 
   #ui-top {
-    position: absolute; top: 0; left: 0; width: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
     height: calc(40px + env(safe-area-inset-top, 0px));
     padding: env(safe-area-inset-top, 0px) 10px 0 10px;
-    background: rgba(20, 25, 20, 0.9); border-bottom: 2px solid #4a5a4a;
-    display: flex; align-items: center; z-index: 10;
-    font-weight: bold; font-size: 12px; gap: 10px;
-    overflow-x: auto; white-space: nowrap; touch-action: pan-x;
+    background: rgba(20, 25, 20, 0.9);
+    border-bottom: 2px solid #4a5a4a;
+    display: flex;
+    align-items: center;
+    z-index: 10;
+    font-weight: bold;
+    font-size: 12px;
+    gap: 10px;
+    overflow-x: auto;
+    white-space: nowrap;
+    touch-action: pan-x;
   }
-  #ui-top > span { flex: 0 0 auto; }
+
+  #ui-top > span {
+    flex: 0 0 auto;
+  }
 
   #ui-bottom {
-    position: absolute; bottom: 0; left: 0; width: 100%;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
     height: calc(80px + env(safe-area-inset-bottom, 0px));
     padding: 0 10px env(safe-area-inset-bottom, 0px) 10px;
-    background: rgba(20, 25, 20, 0.95); border-top: 2px solid #4a5a4a;
-    display: flex; align-items: center; z-index: 10;
-    overflow-x: auto; touch-action: pan-x;
+    background: rgba(20, 25, 20, 0.95);
+    border-top: 2px solid #4a5a4a;
+    display: flex;
+    align-items: center;
+    z-index: 10;
+    overflow-x: auto;
+    touch-action: pan-x;
   }
 
   .build-btn {
     flex: 0 0 auto;
-    background: #2a332a; border: 2px solid #5a6a5a; border-radius: 8px;
-    color: #a0b0a0; width: 65px; height: 65px; margin-right: 10px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-size: 10px; text-align: center; cursor: pointer;
+    background: #2a332a;
+    border: 2px solid #5a6a5a;
+    border-radius: 8px;
+    color: #a0b0a0;
+    width: 65px;
+    height: 65px;
+    margin-right: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    text-align: center;
+    cursor: pointer;
     transition: all 0.2s;
   }
-  .build-btn.active { background: #4a6a4a; border-color: #8bdc8b; color: #fff; }
-  .build-icon { font-size: 22px; margin-bottom: 4px; }
+
+  .build-btn.active {
+    background: #4a6a4a;
+    border-color: #8bdc8b;
+    color: #fff;
+  }
+
+  .build-icon {
+    font-size: 22px;
+    margin-bottom: 4px;
+  }
 
   #zoom-controls {
-    position: absolute; right: 20px;
+    position: absolute;
+    right: 20px;
     bottom: calc(90px + env(safe-area-inset-bottom, 0px));
-    display: flex; flex-direction: column; gap: 12px; z-index: 10;
-  }
-  #zoom-controls button {
-    width: 54px; height: 54px; border-radius: 12px;
-    background: linear-gradient(145deg, #2a332a, #1a211a);
-    border: 2px solid #5c7a5c; color: #8bdc8b;
-    font-size: 28px; font-weight: 900;
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
-    transition: all 0.1s ease;
-  }
-  #zoom-controls button:active {
-    background: #3a4a3a; border-color: #8bdc8b; transform: scale(0.92);
-  }
-
-  #status-text {
-    position: absolute; left: 50%; transform: translateX(-50%);
-    top: calc(50px + env(safe-area-inset-top, 0px));
-    background: rgba(0,0,0,0.8); padding: 6px 16px; border-radius: 15px;
-    font-size: 12px; pointer-events: none; transition: opacity 0.3s; border: 1px solid #5a6a5a;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
     z-index: 10;
   }
 
-  #hire-panel {
-    position: absolute; left: 10px; display: none; z-index: 10;
-    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
-  }
-  #btn-hire {
-    padding: 12px 16px; border-radius: 12px; font-size: 14px; font-weight: bold;
+  #zoom-controls button {
+    width: 54px;
+    height: 54px;
+    border-radius: 12px;
     background: linear-gradient(145deg, #2a332a, #1a211a);
-    border: 2px solid #8bdc8b; color: #fff; cursor: pointer;
+    border: 2px solid #5c7a5c;
+    color: #8bdc8b;
+    font-size: 28px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
     box-shadow: 0 4px 10px rgba(0,0,0,0.6);
   }
-  #btn-hire:active { background: #3a4a3a; transform: scale(0.96); }
+
+  #zoom-controls button:active {
+    background: #3a4a3a;
+    border-color: #8bdc8b;
+    transform: scale(0.92);
+  }
+
+  #status-text {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    top: calc(50px + env(safe-area-inset-top, 0px));
+    background: rgba(0,0,0,0.8);
+    padding: 6px 16px;
+    border-radius: 15px;
+    font-size: 12px;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    border: 1px solid #5a6a5a;
+    z-index: 10;
+    max-width: 95%;
+    text-align: center;
+  }
+
+  #hire-panel {
+    position: absolute;
+    left: 10px;
+    display: none;
+    z-index: 10;
+    bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+    background: rgba(20,25,20,0.95);
+    border: 1px solid #5a6a5a;
+    border-radius: 12px;
+    padding: 10px;
+  }
+
+  #camp-info {
+    font-size: 12px;
+    color: #c4d4c4;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+
+  #btn-hire {
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: bold;
+    background: linear-gradient(145deg, #2a332a, #1a211a);
+    border: 2px solid #8bdc8b;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6);
+  }
+
+  #btn-hire:active {
+    background: #3a4a3a;
+    transform: scale(0.96);
+  }
+
+  #btn-hire:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
 </style>
 </head>
+
 <body>
 
 <div id="ui-top">
@@ -92,27 +211,36 @@
   <span>⛓️ <span id="res-iron">1000</span></span>
 </div>
 
-<div id="status-text">Выберите здание для постройки</div>
+<div id="status-text">
+  Выберите здание для постройки
+</div>
 
 <canvas id="gameCanvas"></canvas>
 
 <div id="ui-bottom">
+
   <div class="build-btn" id="btn-barracks">
     <div class="build-icon">🪖</div>
     Казарма
   </div>
+
   <div class="build-btn" id="btn-lumbermill">
     <div class="build-icon">🪓</div>
     Лесопилка
   </div>
+
   <div class="build-btn" id="btn-laborcamp">
     <div class="build-icon">⛺</div>
     Трудовой лагерь
   </div>
+
 </div>
 
 <div id="hire-panel">
-  <button id="btn-hire">👷 Нанять лесника</button>
+  <div id="camp-info">Лесники: 0/3</div>
+  <button id="btn-hire">
+    👷 Нанять лесника
+  </button>
 </div>
 
 <div id="zoom-controls">
@@ -121,27 +249,40 @@
 </div>
 
 <script>
+
+// ========================================
+// ОСНОВНЫЕ НАСТРОЙКИ
+// ========================================
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
 let W, H;
 let dpr = 1;
+
 const TILE_SIZE = 64;
 const MAP_WIDTH = 20;
 const MAP_HEIGHT = 20;
+
 const ZOOM_MIN = 0.5;
 const ZOOM_MAX = 2.0;
 
 let camera = { x: 0, y: 0 };
 let zoom = 1.0;
+
 let mapData = [];
 let buildings = [];
 let trees = [];
-const TREE_DENSITY = 0.12;
 let workers = [];
+
 let selectedBuilding = null;
 
-// Начальные ресурсы
+const TREE_DENSITY = 0.12;
+
+// ========================================
+// НАЧАЛЬНЫЕ РЕСУРСЫ
+// ========================================
+
 let resources = {
   wood: 1000,
   food: 1000,
@@ -150,35 +291,76 @@ let resources = {
   iron: 1000
 };
 
-// Настройки лесников
+// ========================================
+// НАСТРОЙКИ ЛЕСНИКОВ
+// ========================================
+
 const MAX_WORKERS_PER_CAMP = 3;
-const WORKER_COST = { food: 50, gold: 5 };
+
+const WORKER_COST = {
+  food: 50,
+  gold: 5
+};
+
+const WORKER_SALARY = {
+  food: 50,
+  gold: 5
+};
+
+const DELIVERIES_PER_SALARY = 3;
+
 const WOOD_PER_DELIVERY = 30;
-const CHOP_SECONDS = 30;
-const WORKER_SPEED = 150;
+
+// 90 секунд на одно бревно
+const CHOP_SECONDS = 90;
+
+// 2 секунды на одну клетку
+const WORKER_SPEED = 32;
+
+// ========================================
+// ЗДАНИЯ
+// ========================================
 
 const BUILDINGS = {
+
   barracks: {
     name: 'Казарма',
     acc: 'Казарму',
     built: 'Казарма построена!',
     icon: '🪖',
-    cost: { wood: 200, stone: 100, iron: 50, gold: 30 }
+    cost: {
+      wood: 200,
+      stone: 100,
+      iron: 50,
+      gold: 30
+    }
   },
+
   lumbermill: {
     name: 'Лесопилка',
     acc: 'Лесопилку',
     built: 'Лесопилка построена!',
     icon: '🪓',
-    cost: { wood: 200, stone: 150, iron: 100, gold: 70 }
+    cost: {
+      wood: 200,
+      stone: 150,
+      iron: 100,
+      gold: 70
+    }
   },
+
   laborcamp: {
     name: 'Трудовой лагерь',
     acc: 'Трудовой лагерь',
     built: 'Трудовой лагерь построен!',
     icon: '⛺',
-    cost: { wood: 100, stone: 100, gold: 30 }
+    cost: {
+      wood: 100,
+      stone: 100,
+      gold: 30
+    }
   }
+
 };
 
 const RES_ICONS = {
@@ -199,7 +381,8 @@ const RES_NAMES = {
 
 function costTextOf(cost) {
   return Object.keys(cost)
-    .map(k => cost[k] + RES_ICONS[k]).join(' ');
+    .map(k => cost[k] + RES_ICONS[k])
+    .join(' ');
 }
 
 function costText(type) {
@@ -207,12 +390,17 @@ function costText(type) {
 }
 
 function getMissingForCost(cost) {
+
   const missing = [];
+
   for (const key in cost) {
+
     if (resources[key] < cost[key]) {
       missing.push(RES_NAMES[key]);
     }
+
   }
+
   return missing;
 }
 
@@ -220,114 +408,252 @@ function getMissingResources(type) {
   return getMissingForCost(BUILDINGS[type].cost);
 }
 
+function payCost(cost) {
+
+  if (getMissingForCost(cost).length > 0) {
+    return false;
+  }
+
+  for (const key in cost) {
+    resources[key] -= cost[key];
+  }
+
+  updateResourcesUI();
+
+  return true;
+}
+
+// ========================================
+// ИНТЕРФЕЙС
+// ========================================
+
 let buildMode = null;
+
 const buildButtons = {};
 
 for (const type in BUILDINGS) {
-  buildButtons[type] = document.getElementById('btn-' + type);
+  buildButtons[type] =
+    document.getElementById('btn-' + type);
 }
 
-const statusText = document.getElementById('status-text');
+const statusText =
+  document.getElementById('status-text');
+
+const hirePanel =
+  document.getElementById('hire-panel');
+
+const btnHire =
+  document.getElementById('btn-hire');
+
+const campInfo =
+  document.getElementById('camp-info');
 
 let statusTimer = null;
 
 function notify(message, duration = 2000) {
+
   clearTimeout(statusTimer);
+
   statusText.innerText = message;
   statusText.style.opacity = 1;
 
   if (duration > 0) {
+
     statusTimer = setTimeout(() => {
       statusText.style.opacity = 0;
     }, duration);
+
   }
 }
 
 function updateResourcesUI() {
+
   for (const key in resources) {
-    const el = document.getElementById('res-' + key);
-    if (el) el.innerText = resources[key];
+
+    const el =
+      document.getElementById('res-' + key);
+
+    if (el) {
+      el.innerText = resources[key];
+    }
+
   }
 }
 
-function resize() {
-  dpr = window.devicePixelRatio || 1;
-  W = window.innerWidth;
-  H = window.innerHeight;
-  canvas.width = Math.round(W * dpr);
-  canvas.height = Math.round(H * dpr);
-  draw();
+function getCampWorkers(camp) {
+
+  return workers.filter(w => w.home === camp);
+
 }
 
-window.addEventListener('resize', resize);
-window.addEventListener('orientationchange', () => setTimeout(resize, 100));
+function updateCampUI() {
+
+  if (!selectedBuilding) return;
+
+  const count =
+    getCampWorkers(selectedBuilding).length;
+
+  campInfo.innerText =
+    `Лесники: ${count}/${MAX_WORKERS_PER_CAMP}`;
+
+  btnHire.innerText =
+    `👷 Нанять (${costTextOf(WORKER_COST)})`;
+
+  btnHire.disabled =
+    count >= MAX_WORKERS_PER_CAMP;
+
+  if (btnHire.disabled) {
+    btnHire.innerText = 'Лагерь заполнен';
+  }
+
+}
+
+// ========================================
+// СОЗДАНИЕ КАРТЫ
+// ========================================
 
 function initMap() {
+
+  mapData = [];
+
   for (let y = 0; y < MAP_HEIGHT; y++) {
+
     const row = [];
 
     for (let x = 0; x < MAP_WIDTH; x++) {
+
       if (
         x === 0 ||
         x === MAP_WIDTH - 1 ||
         y === 0 ||
         y === MAP_HEIGHT - 1
       ) {
+
         row.push('water');
+
       } else {
+
         row.push('grass');
+
       }
+
     }
 
     mapData.push(row);
+
   }
+
 }
 
 function initTrees() {
+
+  trees = [];
+
   for (let y = 0; y < MAP_HEIGHT; y++) {
+
     for (let x = 0; x < MAP_WIDTH; x++) {
+
       if (
         mapData[y][x] === 'grass' &&
         Math.random() < TREE_DENSITY
       ) {
-        trees.push({ x, y, hp: 3 });
+
+        trees.push({
+          x,
+          y,
+          hp: 3
+        });
+
       }
+
     }
+
   }
+
 }
 
+function resize() {
+
+  dpr = window.devicePixelRatio || 1;
+
+  W = window.innerWidth;
+  H = window.innerHeight;
+
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+
+  draw();
+
+}
+
+window.addEventListener('resize', resize);
+
+window.addEventListener(
+  'orientationchange',
+  () => setTimeout(resize, 100)
+);
+
+// ========================================
+// ОТРИСОВКА ИГРЫ
+// ========================================
+
 function draw() {
+
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
   ctx.fillStyle = '#1a1a1a';
   ctx.fillRect(0, 0, W, H);
 
   ctx.save();
+
   ctx.translate(camera.x, camera.y);
   ctx.scale(zoom, zoom);
 
+  // Земля и вода
+
   for (let y = 0; y < MAP_HEIGHT; y++) {
+
     for (let x = 0; x < MAP_WIDTH; x++) {
+
       const tile = mapData[y][x];
+
       const px = x * TILE_SIZE;
       const py = y * TILE_SIZE;
 
       if (tile === 'grass') {
-        ctx.fillStyle = (x + y) % 2 === 0
-          ? '#4a5a3a' : '#425232';
+
+        ctx.fillStyle =
+          (x + y) % 2 === 0
+          ? '#4a5a3a'
+          : '#425232';
+
       } else {
-        ctx.fillStyle = (x + y) % 2 === 0
-          ? '#1e3a5f' : '#1b3456';
+
+        ctx.fillStyle =
+          (x + y) % 2 === 0
+          ? '#1e3a5f'
+          : '#1b3456';
+
       }
 
-      ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+      ctx.fillRect(
+        px,
+        py,
+        TILE_SIZE,
+        TILE_SIZE
+      );
+
     }
+
   }
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
   // Деревья
+
   for (const t of trees) {
+
     ctx.fillStyle = '#fff';
     ctx.font = '40px sans-serif';
 
@@ -345,18 +671,33 @@ function draw() {
       t.x * TILE_SIZE + TILE_SIZE - 10,
       t.y * TILE_SIZE + 10
     );
+
   }
 
   // Здания
+
   for (const b of buildings) {
+
     const px = b.x * TILE_SIZE;
     const py = b.y * TILE_SIZE;
 
     ctx.fillStyle = '#888';
-    ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+
+    ctx.fillRect(
+      px + 4,
+      py + 4,
+      TILE_SIZE - 8,
+      TILE_SIZE - 8
+    );
 
     ctx.fillStyle = '#555';
-    ctx.fillRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16);
+
+    ctx.fillRect(
+      px + 8,
+      py + 8,
+      TILE_SIZE - 16,
+      TILE_SIZE - 16
+    );
 
     ctx.fillStyle = '#fff';
     ctx.font = '20px sans-serif';
@@ -366,9 +707,13 @@ function draw() {
       px + TILE_SIZE / 2,
       py + TILE_SIZE / 2
     );
+
   }
 
+  // Выбранное здание
+
   if (selectedBuilding) {
+
     ctx.strokeStyle = '#ffd24a';
     ctx.lineWidth = 3;
 
@@ -378,10 +723,13 @@ function draw() {
       TILE_SIZE - 4,
       TILE_SIZE - 4
     );
+
   }
 
-  // Рабочие
+  // Лесники
+
   for (const w of workers) {
+
     ctx.font = '28px sans-serif';
     ctx.fillStyle = '#fff';
 
@@ -391,67 +739,138 @@ function draw() {
       w.py + TILE_SIZE / 2
     );
 
-    // Полоса прогресса рубки
+    // Прогресс рубки
+
     if (w.choppingProgress > 0) {
+
       const barW = TILE_SIZE * 0.8;
       const barH = 6;
-      const bx = w.px + (TILE_SIZE - barW) / 2;
+
+      const bx =
+        w.px + (TILE_SIZE - barW) / 2;
+
       const by = w.py - 10;
 
       ctx.fillStyle = 'rgba(0,0,0,0.5)';
-      ctx.fillRect(bx, by, barW, barH);
 
-      ctx.fillStyle = '#8bdc8b';
       ctx.fillRect(
         bx,
         by,
-        barW * Math.min(1, w.choppingProgress / CHOP_SECONDS),
+        barW,
         barH
       );
+
+      ctx.fillStyle = '#8bdc8b';
+
+      ctx.fillRect(
+        bx,
+        by,
+        barW * Math.min(
+          1,
+          w.choppingProgress / CHOP_SECONDS
+        ),
+        barH
+      );
+
     }
 
-    // Бревно над головой лесника
+    // Статус лесника
+
+    let icon = '';
+
     if (w.carryingWood > 0) {
+
+      icon = '🪵';
+
+    } else if (w.waiting === 'salary') {
+
+      icon = '⚠️';
+
+    } else if (w.waiting === 'trees') {
+
+      icon = '💤';
+
+    } else if (w.waiting === 'mill') {
+
+      icon = '💤';
+
+    }
+
+    if (icon) {
+
       ctx.font = '20px sans-serif';
       ctx.fillStyle = '#fff';
 
       ctx.fillText(
-        '🪵',
+        icon,
         w.px + TILE_SIZE / 2,
         w.py - 25
       );
+
     }
+
   }
 
   ctx.restore();
+
 }
 
+// ========================================
+// ВЫБОР ЗДАНИЙ
+// ========================================
+
 function clearBuildMode() {
+
   if (buildMode) {
-    buildButtons[buildMode].classList.remove('active');
+
+    buildButtons[buildMode]
+      .classList.remove('active');
+
   }
+
   buildMode = null;
+
+}
+
+function deselectBuilding() {
+
+  selectedBuilding = null;
+  hirePanel.style.display = 'none';
+
 }
 
 function selectBuilding(type) {
+
   if (buildMode === type) {
+
     clearBuildMode();
+
     notify('Режим строительства отменён');
+
     return;
+
   }
 
-  const missing = getMissingResources(type);
+  const missing =
+    getMissingResources(type);
 
   if (missing.length > 0) {
-    notify('Не хватает: ' + missing.join(', '));
+
+    notify(
+      'Не хватает: ' + missing.join(', ')
+    );
+
     return;
+
   }
 
   deselectBuilding();
   clearBuildMode();
 
   buildMode = type;
-  buildButtons[type].classList.add('active');
+
+  buildButtons[type]
+    .classList.add('active');
 
   notify(
     `Нажмите на карту, чтобы поставить ${BUILDINGS[type].acc} (${costText(type)})`,
@@ -459,209 +878,375 @@ function selectBuilding(type) {
   );
 
   draw();
+
 }
 
 for (const type in buildButtons) {
+
   buildButtons[type].addEventListener(
     'click',
     () => selectBuilding(type)
   );
-}
 
-const hirePanel = document.getElementById('hire-panel');
-const btnHire = document.getElementById('btn-hire');
-
-btnHire.innerText =
-  `👷 Нанять лесника (${costTextOf(WORKER_COST)})`;
-
-function deselectBuilding() {
-  selectedBuilding = null;
-  hirePanel.style.display = 'none';
 }
 
 function handleMapTap(e) {
+
   const clientX = e.changedTouches
-    ? e.changedTouches[0].clientX : e.clientX;
+    ? e.changedTouches[0].clientX
+    : e.clientX;
 
   const clientY = e.changedTouches
-    ? e.changedTouches[0].clientY : e.clientY;
+    ? e.changedTouches[0].clientY
+    : e.clientY;
 
-  const t = screenToTile(clientX, clientY);
+  const t = screenToTile(
+    clientX,
+    clientY
+  );
 
   const b = buildings.find(
     b => b.x === t.x && b.y === t.y
   );
 
   if (b && b.type === 'laborcamp') {
+
     selectedBuilding = b;
+
     hirePanel.style.display = 'block';
+
+    updateCampUI();
+
   } else {
+
     deselectBuilding();
+
   }
 
   draw();
+
 }
 
-// Проверка проходимости клетки
+// ========================================
+// ПРОХОДИМОСТЬ КЛЕТОК
+// ========================================
+
 function isWalkable(x, y) {
+
   if (
-    x < 0 || x >= MAP_WIDTH ||
-    y < 0 || y >= MAP_HEIGHT
-  ) return false;
+    x < 0 ||
+    x >= MAP_WIDTH ||
+    y < 0 ||
+    y >= MAP_HEIGHT
+  ) {
 
-  if (mapData[y][x] !== 'grass') return false;
+    return false;
 
-  if (trees.some(t => t.x === x && t.y === y)) {
+  }
+
+  if (mapData[y][x] !== 'grass') {
     return false;
   }
 
-  if (buildings.some(b => b.x === x && b.y === y)) {
+  if (
+    trees.some(
+      t => t.x === x && t.y === y
+    )
+  ) {
+
     return false;
+
+  }
+
+  if (
+    buildings.some(
+      b => b.x === x && b.y === y
+    )
+  ) {
+
+    return false;
+
   }
 
   return true;
+
 }
 
-// Поиск свободного места для появления лесника
+// ========================================
+// ПОЯВЛЕНИЕ ЛЕСНИКА
+// ========================================
+
 function findSpawnTile(b) {
+
   const maxRadius = 5;
 
-  for (let radius = 1; radius <= maxRadius; radius++) {
-    for (let dy = -radius; dy <= radius; dy++) {
-      for (let dx = -radius; dx <= radius; dx++) {
+  for (
+    let radius = 1;
+    radius <= maxRadius;
+    radius++
+  ) {
+
+    for (
+      let dy = -radius;
+      dy <= radius;
+      dy++
+    ) {
+
+      for (
+        let dx = -radius;
+        dx <= radius;
+        dx++
+      ) {
+
         if (
           Math.abs(dx) !== radius &&
           Math.abs(dy) !== radius
-        ) continue;
+        ) {
+
+          continue;
+
+        }
 
         const x = b.x + dx;
         const y = b.y + dy;
 
-        if (!isWalkable(x, y)) continue;
-
-        if (workers.some(w => w.x === x && w.y === y)) {
+        if (!isWalkable(x, y)) {
           continue;
         }
 
+        if (
+          workers.some(
+            w => (
+              w.x === x && w.y === y
+            ) || (
+              w.path.length > 0 &&
+              w.path[0].x === x &&
+              w.path[0].y === y
+            )
+          )
+        ) {
+
+          continue;
+
+        }
+
         return { x, y };
+
       }
+
     }
+
   }
 
   return null;
+
 }
 
-// Найм лесника
+// ========================================
+// НАЙМ ЛЕСНИКА
+// ========================================
+
 btnHire.addEventListener('click', () => {
+
   if (!selectedBuilding) return;
 
-  if (workers.length >= MAX_WORKERS_PER_CAMP) {
-    notify(`Лимит рабочих (${MAX_WORKERS_PER_CAMP})!`);
+  const camp = selectedBuilding;
+
+  const campWorkers = getCampWorkers(camp);
+
+  if (
+    campWorkers.length >=
+    MAX_WORKERS_PER_CAMP
+  ) {
+
+    notify('В лагере уже 3 лесника');
+
     return;
+
   }
 
-  const missing = getMissingForCost(WORKER_COST);
+  const missing =
+    getMissingForCost(WORKER_COST);
 
   if (missing.length > 0) {
-    notify('Не хватает: ' + missing.join(', '));
+
+    notify(
+      'Не хватает: ' + missing.join(', ')
+    );
+
     return;
+
   }
 
-  const p = findSpawnTile(selectedBuilding);
+  const p = findSpawnTile(camp);
 
   if (!p) {
+
     notify('Нет свободного места для лесника');
+
     return;
+
   }
 
-  for (const key in WORKER_COST) {
-    resources[key] -= WORKER_COST[key];
-  }
-
-  updateResourcesUI();
+  if (!payCost(WORKER_COST)) return;
 
   workers.push({
+
     x: p.x,
     y: p.y,
+
     px: p.x * TILE_SIZE,
     py: p.y * TILE_SIZE,
+
+    role: 'lumberjack',
+
+    // Родной лагерь
+    home: camp,
+
     target: null,
     path: [],
-    role: 'lumberjack',
+
     choppingProgress: 0,
     carryingWood: 0,
+
+    // Количество доставок до зарплаты
+    deliveries: 0,
+
+    // Причина ожидания
+    waiting: '',
+
     retryAt: 0
+
   });
 
-  if (!buildings.some(b => b.type === 'lumbermill')) {
-    notify('Лесник нанят. Постройте лесопилку!');
+  updateCampUI();
+
+  if (
+    !buildings.some(
+      b => b.type === 'lumbermill'
+    )
+  ) {
+
+    notify(
+      'Лесник нанят. Постройте лесопилку!'
+    );
+
   } else {
+
     notify('Лесник нанят!');
+
   }
 
   draw();
+
 });
 
+// ========================================
+// КООРДИНАТЫ КАРТЫ
+// ========================================
+
 function screenToTile(clientX, clientY) {
-  const rect = canvas.getBoundingClientRect();
+
+  const rect =
+    canvas.getBoundingClientRect();
 
   const sx = clientX - rect.left;
   const sy = clientY - rect.top;
 
   return {
-    x: Math.floor((sx - camera.x) / (TILE_SIZE * zoom)),
-    y: Math.floor((sy - camera.y) / (TILE_SIZE * zoom))
+
+    x: Math.floor(
+      (sx - camera.x) /
+      (TILE_SIZE * zoom)
+    ),
+
+    y: Math.floor(
+      (sy - camera.y) /
+      (TILE_SIZE * zoom)
+    )
+
   };
+
 }
 
-// Управление камерой
+// ========================================
+// УПРАВЛЕНИЕ КАМЕРОЙ
+// ========================================
+
 let isDragging = false;
 let hasMoved = false;
+
 let lastTouch = { x: 0, y: 0 };
 let touchStart = { x: 0, y: 0 };
 
 function handleStart(e) {
+
   isDragging = true;
   hasMoved = false;
 
   const clientX = e.touches
-    ? e.touches[0].clientX : e.clientX;
+    ? e.touches[0].clientX
+    : e.clientX;
 
   const clientY = e.touches
-    ? e.touches[0].clientY : e.clientY;
+    ? e.touches[0].clientY
+    : e.clientY;
 
-  lastTouch = { x: clientX, y: clientY };
-  touchStart = { x: clientX, y: clientY };
+  lastTouch = {
+    x: clientX,
+    y: clientY
+  };
+
+  touchStart = {
+    x: clientX,
+    y: clientY
+  };
+
 }
 
 function handleMove(e) {
+
   if (!isDragging) return;
 
   const clientX = e.touches
-    ? e.touches[0].clientX : e.clientX;
+    ? e.touches[0].clientX
+    : e.clientX;
 
   const clientY = e.touches
-    ? e.touches[0].clientY : e.clientY;
+    ? e.touches[0].clientY
+    : e.clientY;
 
   if (
     Math.abs(clientX - touchStart.x) > 5 ||
     Math.abs(clientY - touchStart.y) > 5
   ) {
+
     hasMoved = true;
+
   }
 
   if (hasMoved) {
+
     camera.x += clientX - lastTouch.x;
     camera.y += clientY - lastTouch.y;
 
-    lastTouch = { x: clientX, y: clientY };
+    lastTouch = {
+      x: clientX,
+      y: clientY
+    };
 
     draw();
+
   }
+
 }
 
-// Строительство
+// ========================================
+// СТРОИТЕЛЬСТВО
+// ========================================
+
 function handleEnd(e) {
+
   if (!isDragging) return;
 
   isDragging = false;
@@ -669,89 +1254,159 @@ function handleEnd(e) {
   if (hasMoved) return;
 
   if (!buildMode) {
+
     handleMapTap(e);
+
     return;
+
   }
 
   const clientX = e.changedTouches
-    ? e.changedTouches[0].clientX : e.clientX;
+    ? e.changedTouches[0].clientX
+    : e.clientX;
 
   const clientY = e.changedTouches
-    ? e.changedTouches[0].clientY : e.clientY;
+    ? e.changedTouches[0].clientY
+    : e.clientY;
 
-  const t = screenToTile(clientX, clientY);
+  const t = screenToTile(
+    clientX,
+    clientY
+  );
 
   const mapX = t.x;
   const mapY = t.y;
 
   if (
-    mapX < 0 || mapX >= MAP_WIDTH ||
-    mapY < 0 || mapY >= MAP_HEIGHT
-  ) return;
+    mapX < 0 ||
+    mapX >= MAP_WIDTH ||
+    mapY < 0 ||
+    mapY >= MAP_HEIGHT
+  ) {
+
+    return;
+
+  }
 
   if (mapData[mapY][mapX] === 'water') {
+
     notify('Нельзя строить на воде');
+
     return;
+
   }
 
-  if (trees.some(t => t.x === mapX && t.y === mapY)) {
+  if (
+    trees.some(
+      t => t.x === mapX && t.y === mapY
+    )
+  ) {
+
     notify('Здесь растёт дерево');
+
     return;
+
   }
 
-  if (buildings.some(b => b.x === mapX && b.y === mapY)) {
+  if (
+    buildings.some(
+      b => b.x === mapX && b.y === mapY
+    )
+  ) {
+
     notify('Здесь уже есть здание');
+
     return;
+
   }
 
-  if (workers.some(w =>
-    (w.x === mapX && w.y === mapY) ||
-    (w.path.length &&
-     w.path[0].x === mapX &&
-     w.path[0].y === mapY)
-  )) {
+  if (
+
+    workers.some(w =>
+
+      (w.x === mapX && w.y === mapY) ||
+
+      (
+        w.path.length > 0 &&
+        w.path[0].x === mapX &&
+        w.path[0].y === mapY
+      )
+
+    )
+
+  ) {
+
     notify('Здесь находится лесник');
+
     return;
+
   }
 
-  const missing = getMissingResources(buildMode);
+  const missing =
+    getMissingResources(buildMode);
 
   if (missing.length > 0) {
+
     clearBuildMode();
-    notify('Не хватает: ' + missing.join(', '));
+
+    notify(
+      'Не хватает: ' + missing.join(', ')
+    );
+
     return;
+
   }
-
-  const cost = BUILDINGS[buildMode].cost;
-
-  for (const key in cost) {
-    resources[key] -= cost[key];
-  }
-
-  updateResourcesUI();
 
   const builtType = buildMode;
 
+  if (
+    !payCost(BUILDINGS[builtType].cost)
+  ) {
+
+    return;
+
+  }
+
   buildings.push({
+
     x: mapX,
     y: mapY,
     type: builtType
+
   });
 
   clearBuildMode();
 
   for (const w of workers) {
+
     w.retryAt = 0;
+
   }
 
   notify(BUILDINGS[builtType].built);
 
   draw();
+
 }
 
-canvas.addEventListener('mousedown', handleStart);
-window.addEventListener('mousemove', handleMove);
-window.addEventListener('mouseup', handleEnd);
+// ========================================
+// СОБЫТИЯ УПРАВЛЕНИЯ
+// ========================================
+
+canvas.addEventListener(
+  'mousedown',
+  handleStart
+);
+
+window.addEventListener(
+  'mousemove',
+  handleMove
+);
+
+window.addEventListener(
+  'mouseup',
+  handleEnd
+);
 
 canvas.addEventListener(
   'touchstart',
@@ -760,90 +1415,169 @@ canvas.addEventListener(
 );
 
 canvas.addEventListener(
+
   'touchmove',
+
   e => {
+
     e.preventDefault();
+
     handleMove(e);
+
   },
+
   { passive: false }
+
 );
 
 canvas.addEventListener(
+
   'touchend',
+
   e => {
+
     e.preventDefault();
+
     handleEnd(e);
+
   },
+
   { passive: false }
+
 );
 
-canvas.addEventListener('touchcancel', () => {
-  isDragging = false;
+canvas.addEventListener(
+  'touchcancel',
+  () => {
+
+    isDragging = false;
+
+  }
+);
+
+[
+  'gesturestart',
+  'gesturechange',
+  'gestureend'
+].forEach(name => {
+
+  document.addEventListener(
+    name,
+    e => e.preventDefault()
+  );
+
 });
 
-['gesturestart', 'gesturechange', 'gestureend'].forEach(name => {
-  document.addEventListener(name, e => e.preventDefault());
-});
+// ========================================
+// МАСШТАБИРОВАНИЕ
+// ========================================
 
-// Масштабирование
-const zoomInBtn = document.getElementById('zoom-in');
-const zoomOutBtn = document.getElementById('zoom-out');
+const zoomInBtn =
+  document.getElementById('zoom-in');
+
+const zoomOutBtn =
+  document.getElementById('zoom-out');
 
 function changeZoom(step) {
+
   const oldZoom = zoom;
 
   zoom = Math.round(
-    Math.max(ZOOM_MIN, Math.min(zoom + step, ZOOM_MAX)) * 10
+
+    Math.max(
+
+      ZOOM_MIN,
+
+      Math.min(
+        zoom + step,
+        ZOOM_MAX
+      )
+
+    ) * 10
+
   ) / 10;
 
   const cx = W / 2;
   const cy = H / 2;
 
-  camera.x = cx - (cx - camera.x) * (zoom / oldZoom);
-  camera.y = cy - (cy - camera.y) * (zoom / oldZoom);
+  camera.x =
+    cx - (cx - camera.x) * (zoom / oldZoom);
+
+  camera.y =
+    cy - (cy - camera.y) * (zoom / oldZoom);
 
   draw();
+
 }
 
-zoomInBtn.addEventListener('click', () => changeZoom(0.1));
-zoomOutBtn.addEventListener('click', () => changeZoom(-0.1));
+zoomInBtn.addEventListener(
+  'click',
+  () => changeZoom(0.1)
+);
 
-// Экономика зданий
+zoomOutBtn.addEventListener(
+  'click',
+  () => changeZoom(-0.1)
+);
+
+// ========================================
+// ЭКОНОМИКА ЗДАНИЙ
+// ========================================
+
 function updateEconomy() {
+
   let changed = false;
 
   for (const b of buildings) {
-    const income = BUILDINGS[b.type].income;
+
+    const income =
+      BUILDINGS[b.type].income;
 
     if (!income) continue;
 
     for (const key in income) {
+
       resources[key] += income[key];
+
     }
 
     changed = true;
+
   }
 
-  if (changed) updateResourcesUI();
+  if (changed) {
+
+    updateResourcesUI();
+
+  }
+
 }
 
 setInterval(updateEconomy, 1000);
 
-// Поиск маршрута к ближайшему доступному объекту
+// ========================================
+// ПОИСК МАРШРУТА
+// ========================================
+
 const DIRECTIONS = [
+
   { x: 0, y: -1 },
   { x: 0, y: 1 },
   { x: -1, y: 0 },
   { x: 1, y: 0 }
+
 ];
 
 function routeToObject(worker, objects) {
+
   if (!objects.length) return null;
 
   const goals = new Map();
 
   for (const object of objects) {
+
     for (const d of DIRECTIONS) {
+
       const x = object.x + d.x;
       const y = object.y + d.y;
 
@@ -852,159 +1586,397 @@ function routeToObject(worker, objects) {
       const key = x + ',' + y;
 
       if (!goals.has(key)) {
+
         goals.set(key, object);
+
       }
+
     }
+
   }
 
   if (!goals.size) return null;
 
   const start = {
+
     x: worker.x,
     y: worker.y,
     parent: null
+
   };
 
   const queue = [start];
 
   const visited = new Set([
+
     start.x + ',' + start.y
+
   ]);
 
   let index = 0;
 
   while (index < queue.length) {
+
     const current = queue[index++];
-    const key = current.x + ',' + current.y;
+
+    const key =
+      current.x + ',' + current.y;
 
     if (goals.has(key)) {
+
       const path = [];
+
       let node = current;
 
       while (node.parent) {
-        path.push({ x: node.x, y: node.y });
+
+        path.push({
+
+          x: node.x,
+          y: node.y
+
+        });
+
         node = node.parent;
+
       }
 
       path.reverse();
 
       return {
+
         object: goals.get(key),
         path
+
       };
+
     }
 
     for (const d of DIRECTIONS) {
+
       const x = current.x + d.x;
       const y = current.y + d.y;
+
       const nextKey = x + ',' + y;
 
       if (visited.has(nextKey)) continue;
+
       if (!isWalkable(x, y)) continue;
 
       visited.add(nextKey);
 
       queue.push({
+
         x,
         y,
         parent: current
+
       });
+
     }
+
   }
 
   return null;
+
 }
 
 function isAdjacent(worker, target) {
+
   if (!target) return false;
 
   return (
+
     Math.abs(worker.x - target.x) +
     Math.abs(worker.y - target.y)
+
   ) === 1;
+
 }
 
 function resetTarget(worker) {
+
   worker.target = null;
   worker.path = [];
   worker.choppingProgress = 0;
+
 }
 
-// Передвижение лесника
+// ========================================
+// ПЕРЕДВИЖЕНИЕ ЛЕСНИКА
+// ========================================
+
 function moveWorker(worker, dt) {
+
   if (!worker.path.length) return false;
 
   const nextStep = worker.path[0];
 
-  if (!isWalkable(nextStep.x, nextStep.y)) {
-    worker.px = worker.x * TILE_SIZE;
-    worker.py = worker.y * TILE_SIZE;
+  if (
+    !isWalkable(
+      nextStep.x,
+      nextStep.y
+    )
+  ) {
+
+    worker.px =
+      worker.x * TILE_SIZE;
+
+    worker.py =
+      worker.y * TILE_SIZE;
+
     resetTarget(worker);
+
     return true;
+
   }
 
-  const targetPx = nextStep.x * TILE_SIZE;
-  const targetPy = nextStep.y * TILE_SIZE;
+  const targetPx =
+    nextStep.x * TILE_SIZE;
+
+  const targetPy =
+    nextStep.y * TILE_SIZE;
+
   const speed = WORKER_SPEED * dt;
 
   const dx = targetPx - worker.px;
   const dy = targetPy - worker.py;
 
-  worker.px += Math.sign(dx) * Math.min(Math.abs(dx), speed);
-  worker.py += Math.sign(dy) * Math.min(Math.abs(dy), speed);
+  worker.px +=
+
+    Math.sign(dx) *
+    Math.min(Math.abs(dx), speed);
+
+  worker.py +=
+
+    Math.sign(dy) *
+    Math.min(Math.abs(dy), speed);
 
   if (
+
     worker.px === targetPx &&
     worker.py === targetPy
+
   ) {
+
     worker.x = nextStep.x;
     worker.y = nextStep.y;
+
     worker.path.shift();
+
   }
 
   return true;
+
 }
 
-// Полноценный рабочий цикл лесника
-function updateLumberjack(w, dt, currentTime, mills) {
+// ========================================
+// ЗАРПЛАТА ЛЕСНИКА
+// ========================================
 
-  // Если лесник уже движется
-  if (w.path.length > 0) {
-    return moveWorker(w, dt);
+function tryPaySalary(worker) {
+
+  if (
+    worker.deliveries <
+    DELIVERIES_PER_SALARY
+  ) {
+
+    return true;
+
   }
 
-  // Доставка бревна
+  if (!payCost(WORKER_SALARY)) {
+
+    return false;
+
+  }
+
+  worker.deliveries = 0;
+
+  if (!buildMode) {
+
+    notify(
+      'Зарплата лесника: −50🍖 −5🪙'
+    );
+
+  }
+
+  return true;
+
+}
+
+// ========================================
+// ВОЗВРАЩЕНИЕ В РОДНОЙ ЛАГЕРЬ
+// ========================================
+
+function returnToCamp(
+  worker,
+  reason,
+  currentTime
+) {
+
+  const changed =
+    worker.waiting !== reason;
+
+  if (changed) {
+
+    worker.waiting = reason;
+    worker.retryAt = 0;
+
+    resetTarget(worker);
+
+    if (
+      reason === 'salary' &&
+      !buildMode
+    ) {
+
+      notify(
+        'Нет зарплаты. Лесник возвращается в лагерь'
+      );
+
+    }
+
+  }
+
+  if (!worker.home) return changed;
+
+  // Лесник уже рядом со своим лагерем
+
+  if (
+    isAdjacent(worker, worker.home)
+  ) {
+
+    resetTarget(worker);
+
+    return changed;
+
+  }
+
+  if (worker.path.length > 0) {
+
+    return changed;
+
+  }
+
+  if (currentTime < worker.retryAt) {
+
+    return changed;
+
+  }
+
+  const route = routeToObject(
+    worker,
+    [worker.home]
+  );
+
+  if (!route) {
+
+    worker.retryAt =
+      currentTime + 1000;
+
+    return changed;
+
+  }
+
+  worker.target = worker.home;
+  worker.path = route.path;
+  worker.retryAt = 0;
+
+  return true;
+
+}
+
+// ========================================
+// РАБОЧИЙ ЦИКЛ ЛЕСНИКА
+// ========================================
+
+function updateLumberjack(
+  w,
+  dt,
+  currentTime,
+  mills
+) {
+
+  // Завершение текущего передвижения
+
+  if (w.path.length > 0) {
+
+    return moveWorker(w, dt);
+
+  }
+
+  // ======================================
+  // ДОСТАВКА БРЕВНА
+  // ======================================
+
   if (w.carryingWood > 0) {
 
-    // Начисляем древесину только рядом с лесопилкой
     if (
+
       w.target &&
       mills.includes(w.target) &&
       isAdjacent(w, w.target)
+
     ) {
+
       resources.wood += WOOD_PER_DELIVERY;
 
       w.carryingWood = 0;
+      w.deliveries += 1;
+
       w.retryAt = 0;
+      w.waiting = '';
 
       resetTarget(w);
+
       updateResourcesUI();
 
-      if (!buildMode) {
-        notify('🪵 +' + WOOD_PER_DELIVERY + ' древесины');
+      // После каждой третьей доставки
+      // леснику начисляется зарплата.
+
+      if (
+        w.deliveries >=
+        DELIVERIES_PER_SALARY
+      ) {
+
+        if (!tryPaySalary(w)) {
+
+          returnToCamp(
+            w,
+            'salary',
+            currentTime
+          );
+
+        }
+
+      } else if (!buildMode) {
+
+        notify(
+          '🪵 +' + WOOD_PER_DELIVERY +
+          ' древесины'
+        );
+
       }
 
       return true;
+
     }
 
-    // Поиск ближайшей доступной лесопилки
-    if (currentTime < w.retryAt) return false;
+    if (currentTime < w.retryAt) {
 
-    const route = routeToObject(w, mills);
+      return false;
+
+    }
+
+    const route =
+      routeToObject(w, mills);
 
     if (!route) {
+
       w.retryAt = currentTime + 1000;
+
       return false;
+
     }
 
     w.target = route.object;
@@ -1012,54 +1984,167 @@ function updateLumberjack(w, dt, currentTime, mills) {
     w.retryAt = 0;
 
     return true;
+
   }
 
-  // Без лесопилки лесник ожидает
-  if (mills.length === 0) {
-    resetTarget(w);
-    return false;
-  }
+  // ======================================
+  // ПРОВЕРКА ЗАРПЛАТЫ
+  // ======================================
 
-  // Поиск дерева
   if (
+    w.deliveries >=
+    DELIVERIES_PER_SALARY
+  ) {
+
+    // Если лесник уже возвращается
+    // из-за задолженности, сначала
+    // он должен дойти до лагеря.
+
+    if (
+      w.waiting === 'salary' &&
+      !isAdjacent(w, w.home)
+    ) {
+
+      return returnToCamp(
+        w,
+        'salary',
+        currentTime
+      );
+
+    }
+
+    if (!tryPaySalary(w)) {
+
+      return returnToCamp(
+        w,
+        'salary',
+        currentTime
+      );
+
+    }
+
+  }
+
+  // ======================================
+  // НЕТ ДЕРЕВЬЕВ
+  // ======================================
+
+  if (trees.length === 0) {
+
+    return returnToCamp(
+      w,
+      'trees',
+      currentTime
+    );
+
+  }
+
+  // ======================================
+  // НЕТ ЛЕСОПИЛКИ
+  // ======================================
+
+  if (mills.length === 0) {
+
+    return returnToCamp(
+      w,
+      'mill',
+      currentTime
+    );
+
+  }
+
+  // ======================================
+  // ВОЗОБНОВЛЕНИЕ РАБОТЫ
+  // ======================================
+
+  if (w.waiting) {
+
+    w.waiting = '';
+    w.retryAt = 0;
+
+    resetTarget(w);
+
+  }
+
+  // ======================================
+  // ПОИСК ДЕРЕВА
+  // ======================================
+
+  if (
+
     !w.target ||
     !trees.includes(w.target) ||
     !isAdjacent(w, w.target)
+
   ) {
+
     resetTarget(w);
 
-    if (currentTime < w.retryAt) return false;
+    if (currentTime < w.retryAt) {
 
-    const route = routeToObject(w, trees);
+      return false;
+
+    }
+
+    const route =
+      routeToObject(w, trees);
 
     if (!route) {
-      w.retryAt = currentTime + 1000;
+
+      w.retryAt =
+        currentTime + 1000;
+
       return false;
+
     }
 
     w.target = route.object;
     w.path = route.path;
     w.retryAt = 0;
 
-    if (w.path.length > 0) return true;
+    if (w.path.length > 0) {
+
+      return true;
+
+    }
+
   }
 
-  // Рубка дерева
+  // ======================================
+  // РУБКА ДЕРЕВА — 90 СЕКУНД
+  // ======================================
+
   w.choppingProgress += dt;
 
-  if (w.choppingProgress >= CHOP_SECONDS) {
+  if (
+    w.choppingProgress >= CHOP_SECONDS
+  ) {
+
     const tree = w.target;
 
-    if (!trees.includes(tree) || tree.hp <= 0) {
+    if (
+
+      !trees.includes(tree) ||
+      tree.hp <= 0
+
+    ) {
+
       resetTarget(w);
+
       return true;
+
     }
 
     tree.hp -= 1;
 
-    // Одно дерево даёт три бревна
+    // После трёх рубок дерево исчезает
+
     if (tree.hp <= 0) {
-      trees = trees.filter(t => t !== tree);
+
+      trees = trees.filter(
+        t => t !== tree
+      );
+
     }
 
     w.carryingWood = 1;
@@ -1067,19 +2152,31 @@ function updateLumberjack(w, dt, currentTime, mills) {
 
     resetTarget(w);
 
-    // После рубки лесник отправится на лесопилку
+    // Лесник отправляется на лесопилку
+
   }
 
   return true;
+
 }
 
-// Основной игровой цикл
+// ========================================
+// ОСНОВНОЙ ИГРОВОЙ ЦИКЛ
+// ========================================
+
 let lastTime = performance.now();
 
 function gameLoop(currentTime) {
+
   const dt = Math.max(
+
     0,
-    Math.min((currentTime - lastTime) / 1000, 0.25)
+
+    Math.min(
+      (currentTime - lastTime) / 1000,
+      0.25
+    )
+
   );
 
   lastTime = currentTime;
@@ -1087,29 +2184,56 @@ function gameLoop(currentTime) {
   let needRedraw = false;
 
   const mills = buildings.filter(
+
     b => b.type === 'lumbermill'
+
   );
 
   for (const w of workers) {
-    if (w.role !== 'lumberjack') continue;
 
-    if (updateLumberjack(w, dt, currentTime, mills)) {
-      needRedraw = true;
+    if (w.role !== 'lumberjack') {
+
+      continue;
+
     }
+
+    if (
+      updateLumberjack(
+        w,
+        dt,
+        currentTime,
+        mills
+      )
+    ) {
+
+      needRedraw = true;
+
+    }
+
   }
 
-  if (needRedraw) draw();
+  if (needRedraw) {
+
+    draw();
+
+  }
 
   requestAnimationFrame(gameLoop);
+
 }
 
-// Запуск игры
+// ========================================
+// ЗАПУСК ИГРЫ
+// ========================================
+
 initMap();
 initTrees();
 updateResourcesUI();
 resize();
 
 requestAnimationFrame(gameLoop);
+
 </script>
+
 </body>
 </html>
